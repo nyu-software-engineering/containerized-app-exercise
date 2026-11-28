@@ -9,12 +9,28 @@
 
     <body>
         <a href="{{ url_for('home') }}">Back to home</a>
-        <form action="{{ url_for('add_sound') }}" method="POST" enctype="multipart/form-data">
+        <form id="add-sound-form" action="{{ url_for('add_sound') }}" method="POST" enctype="multipart/form-data" data-home-url="{{ url_for('home') }}">
             <label for="name">Audio File Name:</label>
             <input type="text" id="name" name="name" required>
+
+            <label for="instrument">Instrument:</label>
+            <input type="text" id="instrument" name="instrument" required>
+
+            <label for="material">Material:</label>
+            <input type="text" id="material" name="material" required>
+
             <label for="audio_file">Audio File:</label>
-            <input type="file" id="audio_file" name="audio_file" required>
+            <input type="file" id="audio_file" name="audio_file">
+
+
             <button type="submit">Add Sound</button>
         </form>
+
+        <div class="record-box">
+            <button id="record-start" type="button">Record</button>
+            <button id="record-stop" type="button">Stop</button>
+        </div>
+
+        <script src="{{url_for('static', filename='record.js')}}"></script>
     </body>
 </html>

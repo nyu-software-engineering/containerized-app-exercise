@@ -30,6 +30,10 @@
     </select>
     <p id="selected-genre"></p>
 
+    <form action="{{ url_for('delete', sound_id = sound._id) }}" method="POST">
+        <button type="submit">Delete</button>
+    </form>
+
 </article>
 <script src="{{url_for('static', filename='genre-selection.js')}}"></script>
 <script src="{{url_for('static', filename='audio-player.js')}}"></script>
