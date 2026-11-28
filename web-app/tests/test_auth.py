@@ -1,8 +1,8 @@
 """tests for authorization"""
 
-from app import db
 from bson import ObjectId
 from werkzeug.security import generate_password_hash
+from app import db
 
 def test_login_page(client):
     """test if GET of /login loads the login page"""
@@ -73,4 +73,3 @@ def test_wrong_password(client):
     )
 
     assert response.status_code == 200
-

@@ -1,6 +1,5 @@
 """tests for deleting sound"""
 
-from bson import ObjectId
 from app import app, db
 
 def test_delete_needs_login(user_id):

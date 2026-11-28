@@ -1,7 +1,7 @@
 """tests for uploading files"""
 
 from io import BytesIO
-from app import app, db
+from app import app
 
 def test_upload_needs_login():
     """tests if you need login to upload files"""
