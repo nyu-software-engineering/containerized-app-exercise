@@ -1,17 +1,27 @@
 """TACTILE machine learning client for retrieving and analyzing audio."""
 
 import os
-import pymongo
+
 import gridfs
+import pymongo
 
 
-def main():
+def connect_to_database():
     """Connect to the TACTILE MongoDB database."""
     mongo_uri = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
     database_name = os.getenv("MONGO_DBNAME", "tactile")
 
     client = pymongo.MongoClient(mongo_uri)
+    client.admin.command("ping")
+
     database = client[database_name]
+
+    return client, database
+
+
+def main():
+    """Retrieve uploaded audio files from MongoDB."""
+    client, database = connect_to_database()
     fs = gridfs.GridFS(database)
     sounds = database.sounds.find()
 
@@ -28,8 +38,6 @@ def main():
             print(f"Audio size: {len(audio_data)} bytes")
         else:
             print("No audio file associated with this sound.")
-
-    client.admin.command("ping")
 
     print(f"Connected to MongoDB database: {database.name}")
     client.close()

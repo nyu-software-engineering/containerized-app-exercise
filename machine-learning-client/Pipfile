@@ -13,6 +13,8 @@ numpy = "*"
 scipy = "*"
 
 [dev-packages]
+pytest = "*"
+mongomock= "*"
 
 [requires]
 python_version = "3.10"
