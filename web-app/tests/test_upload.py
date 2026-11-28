@@ -22,7 +22,9 @@ def test_upload_sound(client):
         "/sounds/add",
         data={
             "name": "tap glass",
-            "aduio_file": (BytesIO(b"fake audio"), "tap.wav", "audio/wav")
+            "audio_file": (BytesIO(b"fake audio"), "tap.wav", "audio/wav"),
+            "instrument": "bell",
+            "material": "glass",
         },
         follow_redirects=False
     )
