@@ -1,18 +1,60 @@
-"""web app"""
+"""Serve the fridge recipe web app."""
 
-from flask import Flask, make_response
+import os
+
+import requests
+from flask import Flask, render_template, request
 
 
 def create_app():
-    """set up flask"""
-
+    """Create and configure the Flask app."""
     app = Flask(__name__)
+    app.config["ML_DETECT_URL"] = os.environ.get(
+        "ML_DETECT_URL", "http://127.0.0.1:5001/detect"
+    )
 
     @app.route("/")
     def show_home():
-        """Home page"""
-        response = make_response("Meow", 200)
-        response.mimetype = "text/plain"
-        return response
+        """Render the fridge photo upload page."""
+        return render_template("index.html")
+
+    @app.post("/scan")
+    def scan_fridge():
+        """Forward a fridge photo to the ingredient detection service."""
+        image = request.files.get("image")
+        if image is None or not image.filename:
+            message = "Choose a fridge photo."
+            return render_template("index.html", error=message), 400
+
+        upload = (image.filename, image.stream, image.mimetype)
+        try:
+            result = requests.post(
+                app.config["ML_DETECT_URL"],
+                files={"image": upload},
+                timeout=30,
+            )
+        except requests.RequestException:
+            message = "Could not reach ingredient detection. Try again."
+            return render_template("index.html", error=message), 502
+
+        if result.status_code == 400:
+            message = "Choose a file that contains a valid photo."
+            return render_template("index.html", error=message), 400
+
+        if result.status_code == 413:
+            message = "That photo is too large. Choose a smaller one."
+            return render_template("index.html", error=message), 413
+
+        if not result.ok:
+            message = "Ingredient detection is unavailable. Try again."
+            return render_template("index.html", error=message), 502
+
+        try:
+            scan = result.json()
+        except requests.exceptions.JSONDecodeError:
+            message = "Ingredient detection returned an unreadable response."
+            return render_template("index.html", error=message), 502
+
+        return render_template("index.html", scan=scan)
 
     return app
