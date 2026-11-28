@@ -4,6 +4,7 @@ from bson import ObjectId
 from werkzeug.security import generate_password_hash
 from app import db
 
+
 def test_login_page(client):
     """test if GET of /login loads the login page"""
     response = client.get("/login")
@@ -33,21 +34,20 @@ def test_signup(client):
 
 
 def test_login(client):
-    """test if login properly logs in users to the web app"""  
+    """test if login properly logs in users to the web app"""
     user_id = ObjectId()
-    db.users.insert_one({
-        "_id": user_id,
-        "username": "robert",
-        "email": "robert123@gmail.com",
-        "password_hash": generate_password_hash("password123"),
-    })
+    db.users.insert_one(
+        {
+            "_id": user_id,
+            "username": "robert",
+            "email": "robert123@gmail.com",
+            "password_hash": generate_password_hash("password123"),
+        }
+    )
 
     response = client.post(
-        "/login", 
-        data={
-        "username": "Robert",
-        "password": "password123"
-    })
+        "/login", data={"username": "Robert", "password": "password123"}
+    )
 
     assert response.status_code == 302
 
@@ -57,19 +57,15 @@ def test_wrong_password(client):
 
     user_id = ObjectId()
 
-    db.users.insert_one({
-        "_id": user_id,
-        "username": "robert",
-        "email": "robert123@gmail.com",
-        "password_hash": generate_password_hash("password123")
-    })
-
-    response = client.post(
-        "/login", 
-        data = {
-            "username": "Robert",
-            "password": "wrong"
+    db.users.insert_one(
+        {
+            "_id": user_id,
+            "username": "robert",
+            "email": "robert123@gmail.com",
+            "password_hash": generate_password_hash("password123"),
         }
     )
+
+    response = client.post("/login", data={"username": "Robert", "password": "wrong"})
 
     assert response.status_code == 200

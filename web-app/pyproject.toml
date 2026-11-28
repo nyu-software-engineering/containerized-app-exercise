@@ -1,2 +1,0 @@
-[tool.pylint.main]
-init-hook = 'import sys; sys.path.insert(0, ".")'
