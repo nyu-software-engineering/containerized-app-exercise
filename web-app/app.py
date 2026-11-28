@@ -130,7 +130,9 @@ def home():
 def add_sound():
     if request.method == "POST":
         """Upload a sound snippet file"""
-        name = request.form.get("name").strip()
+        name = request.form.get("name", "").strip()
+        instrument = request.form.get("instrument", "").strip()
+        material = request.form.get("material", "").strip()
         file = request.files.get("audio_file")
 
         if not name:
@@ -229,6 +231,20 @@ def logout():
     """Log the user out."""
     flask_login.logout_user()
     return redirect(url_for("login"))
+
+
+@app.route("/sounds/<sound_id>/delete", methods=["POST"])
+@flask_login.login_required
+def delete(sound_id):
+    """delete the current recording"""
+    sound = db.sounds.find_one({"_id": ObjectId(sound_id)})
+
+    if sound and sound.get("audio_file_id"):
+        fs.delete(sound["audio_file_id"])
+
+    db.sounds.delete_one({"_id": ObjectId(sound_id)})
+
+    return redirect(url_for("home"))
 
 
 if __name__ == "__main__":
