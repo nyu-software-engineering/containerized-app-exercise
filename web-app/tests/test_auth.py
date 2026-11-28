@@ -5,8 +5,6 @@ from werkzeug.security import generate_password_hash
 from app import db
 
 
-
-
 def test_login_page(client):
     """test if GET of /login loads the login page"""
     response = client.get("/login")
