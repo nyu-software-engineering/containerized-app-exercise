@@ -124,6 +124,7 @@ def home():
         "home.html", username=flask_login.current_user.username, sounds=list(sounds)
     )
 
+
 @app.route("/sounds/add", methods=["POST", "GET"])
 @flask_login.login_required
 def add_sound():
@@ -139,16 +140,18 @@ def add_sound():
         if file and file.filename and fs is not None:
             audio_file_id = fs.put(
                 file.read(),
-                filename = file.filename,
-                file_type = file.mimetype,
+                filename=file.filename,
+                file_type=file.mimetype,
                 user_id=flask_login.current_user.id,
             )
 
-        db.sounds.insert_one({
-            "user_id": flask_login.current_user.id,
-            "name": name,
-            "audio_file_id": audio_file_id,
-        })
+        db.sounds.insert_one(
+            {
+                "user_id": flask_login.current_user.id,
+                "name": name,
+                "audio_file_id": audio_file_id,
+            }
+        )
 
         return redirect(url_for("home"))
 
@@ -172,28 +175,26 @@ def sound_detail(sound_id):
 
     return render_template("sound.html", sound=sound)
 
+
 @app.route("/sounds/<sound_id>/audio")
 @flask_login.login_required
 def play_audio(sound_id):
     try:
-        sound=db.sounds.find_one({
-            "_id": ObjectId(sound_id),
-            "user_id": flask_login.current_user.id
-        
-        })
+        sound = db.sounds.find_one(
+            {"_id": ObjectId(sound_id), "user_id": flask_login.current_user.id}
+        )
     except InvalidId:
         abort(404)
     if sound is None or not sound.get("audio_file_id"):
         abort(404)
     try:
-        audio_file=fs.get(sound["audio_file_id"])
+        audio_file = fs.get(sound["audio_file_id"])
     except gridfs.errors.NoFile:
         abort(404)
     return Response(
-        audio_file.read(),
-        mimetype=audio_file.file_type or "application/octet-stream"
-
+        audio_file.read(), mimetype=audio_file.file_type or "application/octet-stream"
     )
+
 
 @app.route("/search")
 @flask_login.login_required

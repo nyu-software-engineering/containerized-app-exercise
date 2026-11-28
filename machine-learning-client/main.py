@@ -1,3 +1,5 @@
+"""TACTILE machine learning client for retrieving and analyzing audio."""
+
 import os
 import pymongo
 import gridfs
@@ -31,6 +33,7 @@ def main():
 
     print(f"Connected to MongoDB database: {database.name}")
     client.close()
+
 
 if __name__ == "__main__":
     main()
