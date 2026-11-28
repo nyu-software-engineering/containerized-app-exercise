@@ -28,5 +28,27 @@
         "filler_counts": {},
         "filler_total": 0,
         "pauses_over_1_5s": 1
+    },
+    "no-fillers": {
+        "script": "I think that's an interesting policy your company has about testing immediately after an on the job accident.",
+        "filler_counts": {},
+        "filler_total": 0,
+        "pauses_over_1_5s": 0
+    },
+    "two-uh": {
+        "script": "The other thing they asked about was whether uh, uh, the verdict should be required to be unanimous.",
+        "filler_counts": {
+            "uh": 2
+        },
+        "filler_total": 2,
+        "pauses_over_1_5s": 0
+    },
+    "two-um": {
+        "script": "Um, and I think we choose very, very carefully the, um, alternative situations that we had them in.",
+        "filler_counts": {
+            "um": 2
+        },
+        "filler_total": 2,
+        "pauses_over_1_5s": 0
     }
-  }
+}
