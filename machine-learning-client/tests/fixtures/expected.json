@@ -50,5 +50,11 @@
         },
         "filler_total": 2,
         "pauses_over_1_5s": 0
+    },
+    "inserted-long-pause": {
+        "script": "I don't think that the way I get the news is the right way to get it. I think you get a very lopsided picture of what's going on.",
+        "filler_counts": {},
+        "filler_total": 0,
+        "pauses_over_1_5s": 1
     }
 }
