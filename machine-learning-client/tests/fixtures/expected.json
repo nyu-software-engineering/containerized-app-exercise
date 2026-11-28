@@ -1,0 +1,32 @@
+{
+    "clip1": {
+        "script": "Today I will explain how our app works. You record a short talk in your browser, then the server saves the audio to create a new session, and then the analysis program transcribes it and counts the results. Finally, the dashboard shows your progress over time.",
+        "filler_counts": {},
+        "filler_total": 0,
+        "pauses_over_1_5s": 0
+    },
+    "clip2": {
+        "script": "Today I want to talk about, um, our project plan. We have uh, 3 main goals. First, we need to finish the recording page. Then, um, we need to build the dashboard. And third, uh, we need to test everything before the deadline.",
+        "filler_counts": {"um": 2, "uh": 2},
+        "filler_total": 4,
+        "pauses_over_1_5s": 0
+    },
+    "clip3": {
+        "script": "So basically, the app records your voice, it's like really simple to use. Actually, the hardest part was the audio upload. We literally rewrote it twice. Basically, it works now and it's like pretty good and fast.",
+        "filler_counts": {"basically": 2, "like": 2, "actually": 1, "literally": 1},
+        "filler_total": 6,
+        "pauses_over_1_5s": 0
+    },
+    "clip4": {
+        "script": "The model is, you know, pretty accurate. It's kind of slow on a laptop, but it's sort of good enough, you know, we only need a rough transcript. It's kind of a trade-off.",
+        "filler_counts": {"you know": 2, "kind of": 2, "sort of": 1},
+        "filler_total": 5,
+        "pauses_over_1_5s": 0
+    },
+    "clip5": {
+        "script": "Okay, I'm going to pause for a moment. And now I'm talking again.",
+        "filler_counts": {},
+        "filler_total": 0,
+        "pauses_over_1_5s": 1
+    }
+  }
