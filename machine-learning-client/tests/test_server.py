@@ -1,84 +1,94 @@
 """tests for the image endpoint"""
 
 from io import BytesIO
-from pathlib import Path
 
-import mongomock
 from pymongo import MongoClient
 
-from server import create_image_detection_app
+from server import create_app
 
 
-def test_uploaded_image_returns_and_saves_detected_ingredients(kitchen_model):
-    """check the response and saved scan"""
-    scans = mongomock.MongoClient().fridge.scans
-    client = create_image_detection_app(kitchen_model, scans).test_client()
-    photo = Path(__file__).parent / "images" / "015011cc-fruit_109.jpg"
-
-    with photo.open("rb") as image:
-        response = client.post("/detect", data={"image": (image, photo.name)})
+def test_returns_detections(client, photo):
+    """check the detected ingredients"""
+    response = client.post("/detect", data={"image": (BytesIO(photo), "fridge.jpg")})
 
     assert response.status_code == 200
-    body = response.get_json()
-    assert {"apple", "carrot", "orange"} <= {
-        item["name"] for item in body["detections"]
-    }
+
+    names = []
+    for detection in response.get_json()["detections"]:
+        names.append(detection["name"])
+
+    assert {"apple", "carrot", "orange"} <= set(names)
+
+
+def test_saves_image(client, scans, photo):
+    """check the saved image"""
+    response = client.post("/detect", data={"image": (BytesIO(photo), "fridge.jpg")})
+
+    assert response.status_code == 200
+
     scan = scans.find_one()
+
+    assert scan["image"] == photo
+
+
+def test_saves_detections(client, scans, photo):
+    """check the saved detections"""
+    response = client.post("/detect", data={"image": (BytesIO(photo), "fridge.jpg")})
+
+    assert response.status_code == 200
+
+    body = response.get_json()
+    scan = scans.find_one()
+
     assert str(scan["_id"]) == body["scan_id"]
-    assert scan["filename"] == photo.name
     assert scan["detections"] == body["detections"]
+    assert set(scan) == {"_id", "image", "detections"}
 
 
-def test_request_without_an_image_returns_an_error(kitchen_model):
+def test_requires_image(client, scans):
     """check that an image is required"""
-    scans = mongomock.MongoClient().db.scans
-    client = create_image_detection_app(kitchen_model, scans).test_client()
-
     response = client.post("/detect", data={})
 
     assert response.status_code == 400
     assert response.get_json()["error"] == "an image is required"
 
+    assert scans.count_documents({}) == 0
 
-def test_invalid_image_returns_an_error(kitchen_model):
+
+def test_rejects_invalid_image(client, scans):
     """check that invalid images are rejected"""
-    scans = mongomock.MongoClient().db.scans
-    client = create_image_detection_app(kitchen_model, scans).test_client()
-
     response = client.post("/detect", data={"image": (BytesIO(b"invalid"), "bad.jpg")})
 
     assert response.status_code == 400
     assert response.get_json()["error"] == "invalid image"
 
+    assert scans.count_documents({}) == 0
 
-def test_image_larger_than_the_limit_returns_an_error(kitchen_model):
+
+def test_rejects_large_image(client, scans):
     """check that large uploads are rejected"""
-    scans = mongomock.MongoClient().db.scans
-    client = create_image_detection_app(kitchen_model, scans).test_client()
-    image = BytesIO(b"x" * (11 * 1024 * 1024))
-
+    image = BytesIO(b"x" * (11 * 1024 * 1024))  # 11 mb
     response = client.post("/detect", data={"image": (image, "big.jpg")})
 
     assert response.status_code == 413
     assert response.get_json()["error"] == "image is too large"
 
+    assert scans.count_documents({}) == 0
 
-def test_database_failure_returns_an_error(kitchen_model):
+
+def test_failed_save_returns_503(kitchen_model, photo):
     """check that failed saves are reported"""
-
     scans = MongoClient("mongodb://localhost:1", serverSelectionTimeoutMS=50).db.scans
-    client = create_image_detection_app(kitchen_model, scans).test_client()
-    photo = Path(__file__).parent / "images" / "0023c920-fruit_145.jpg"
+    client = create_app(kitchen_model, scans).test_client()
 
-    with photo.open("rb") as image:
-        response = client.post("/detect", data={"image": (image, photo.name)})
+    response = client.post("/detect", data={"image": (BytesIO(photo), "fridge.jpg")})
 
     assert response.status_code == 503
     assert response.get_json()["error"] == "could not save scan"
 
 
-def test_service_can_create_its_own_model_and_database_client():
+def test_default_app_requires_image():
     """check the default service setup"""
-    app = create_image_detection_app()
+    client = create_app().test_client()
 
-    assert app.test_client().post("/detect", data={}).status_code == 400
+    assert client.post("/detect", data={}).status_code == 400
