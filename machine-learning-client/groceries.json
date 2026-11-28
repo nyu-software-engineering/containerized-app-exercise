@@ -1,0 +1,80 @@
+{
+    "beverages": [
+        "beer can",
+        "juice",
+        "oat milk",
+        "soda can",
+        "soy milk",
+        "wine bottle"
+    ],
+    "dairy and alternatives": [
+        "butter",
+        "cheese",
+        "cream",
+        "milk carton",
+        "oatghurt",
+        "sour cream",
+        "sour milk",
+        "soyghurt",
+        "yoghurt"
+    ],
+    "fruit": [
+        "apple",
+        "avocado",
+        "banana",
+        "blueberries",
+        "kiwi",
+        "lemon",
+        "lime",
+        "mango",
+        "melon",
+        "nectarine",
+        "orange",
+        "papaya",
+        "passion fruit",
+        "peach",
+        "pear",
+        "pineapple",
+        "plum",
+        "pomegranate",
+        "red grapefruit",
+        "satsumas",
+        "strawberries"
+    ],
+    "meat and seafood": [
+        "beef",
+        "chicken",
+        "ham",
+        "shrimp"
+    ],
+    "pantry": [
+        "bread",
+        "chocolate",
+        "eggs",
+        "flour",
+        "hot sauce bottle",
+        "sugar"
+    ],
+    "vegetables": [
+        "asparagus",
+        "aubergine",
+        "broccoli",
+        "cabbage",
+        "carrot",
+        "corn",
+        "cucumber",
+        "garlic",
+        "ginger",
+        "green beans",
+        "leek",
+        "mushrooms",
+        "onion",
+        "pepper",
+        "potato",
+        "red beet",
+        "spinach",
+        "sweet potato",
+        "tomato",
+        "zucchini"
+    ]
+}

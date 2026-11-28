@@ -20,9 +20,11 @@ COPY requirements.txt ./
 RUN pip3 install -r requirements.txt
 
 COPY model.py ./
+COPY groceries.json ./
+
 # download yolo and set labels
-RUN python3 -c "from model import prepare_yolo_world_for_kitchen_ingredients; prepare_yolo_world_for_kitchen_ingredients()"
+RUN python3 -c "from model import prepare_model; prepare_model()"
 
 ADD . .
 
-CMD ["python3", "-m", "flask", "--app", "server:create_image_detection_app", "run", "--host=0.0.0.0", "--port=5001"]
+CMD ["python3", "-m", "flask", "--app", "server:create_app", "run", "--host=0.0.0.0", "--port=5001"]

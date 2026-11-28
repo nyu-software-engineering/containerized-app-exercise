@@ -1,20 +1,21 @@
 """receive photos and save ingredient detections"""
 
 import os
-from datetime import datetime, timezone
+from io import BytesIO
 
 from flask import Flask, jsonify, request
 from PIL import UnidentifiedImageError
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
-from model import detect_objects_in_image, load_pretrained_yolo_world_model
+from model import detect_ingredients, load_model
 
 
-def create_image_detection_app(model=None, scans=None):
+def create_app(model=None, scans=None):
     """create the image detection service"""
     if model is None:
-        model = load_pretrained_yolo_world_model()
+        model = load_model()
+
     if scans is None:
         client = MongoClient(
             os.environ.get("MONGO_URI", "mongodb://localhost:27017"),
@@ -26,27 +27,30 @@ def create_image_detection_app(model=None, scans=None):
     app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
     @app.errorhandler(413)
-    def reject_images_that_are_too_large(_error):
+    def reject_large_upload(_error):
         """reject uploads larger than the limit"""
         return jsonify({"error": "image is too large"}), 413
 
     @app.post("/detect")
-    def detect_ingredients_and_save_scan():
+    def scan_photo():
         """detect ingredients in an uploaded photo"""
         image = request.files.get("image")
+
         if image is None or not image.filename:
             return jsonify({"error": "an image is required"}), 400
 
+        image_bytes = image.stream.read()
+
         try:
-            detections = detect_objects_in_image(model, image.stream)
+            detections = detect_ingredients(model, BytesIO(image_bytes))
         except (UnidentifiedImageError, OSError, ValueError):
             return jsonify({"error": "invalid image"}), 400
 
         scan = {
-            "filename": image.filename,
-            "created_at": datetime.now(timezone.utc),
+            "image": image_bytes,
             "detections": detections,
         }
+
         try:
             result = scans.insert_one(scan)
         except PyMongoError:
