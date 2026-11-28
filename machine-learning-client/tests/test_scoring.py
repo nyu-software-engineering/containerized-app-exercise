@@ -1,0 +1,65 @@
+"""Tests for scoring.py. Fixed weights keep these tests separate from the real ones."""
+
+import pytest
+
+import scoring
+
+TEST_WEIGHTS = {"cup": 10, "book": 5}
+
+
+@pytest.fixture(name="weights", autouse=True)
+def fixture_weights(monkeypatch):
+    """Replace the real object weights with the test weights."""
+    monkeypatch.setattr(scoring, "OBJECT_WEIGHTS", TEST_WEIGHTS)
+
+
+def test_score_adds_count_times_weight():
+    """Each object's count is multiplied by its weight and added up."""
+    assert scoring.compute_score({"cup": 2, "book": 3}) == 35
+
+
+def test_no_objects_scores_zero():
+    """Empty counts score 0 when there is no negative space value."""
+    assert scoring.compute_score({}) == 0
+
+
+def test_unlisted_objects_add_zero():
+    """Objects without a weight don't change the score."""
+    assert scoring.compute_score({"cup": 1, "laptop": 4}) == 10
+
+
+def test_only_unlisted_objects_still_include_clutter():
+    """A desk with only unlisted objects is scored from its clutter."""
+    assert scoring.compute_score({"laptop": 1}, negative_space=0.75) == 10
+
+
+def test_object_points_are_capped():
+    """Object points can reach 100 but not go over it."""
+    assert scoring.compute_score({"cup": 10}) == 100
+    assert scoring.compute_score({"cup": 11}) == 100
+
+
+def test_object_points_are_capped_before_adding_clutter():
+    """The cap applies before object points are combined with clutter."""
+    assert scoring.compute_score({"cup": 20}, negative_space=1.0) == 60
+
+
+def test_score_combines_objects_and_clutter():
+    """The score is 60% object points and 40% clutter, rounded down here."""
+    assert scoring.compute_score({"cup": 2}, negative_space=0.72) == 23
+
+
+def test_score_rounds_up_to_nearest_whole_number():
+    """A score of 16.8 is rounded up to 17."""
+    assert scoring.compute_score({"cup": 1}, negative_space=0.73) == 17
+
+
+def test_zero_negative_space_is_full_clutter():
+    """A negative space of 0 counts as full clutter, unlike None."""
+    assert scoring.compute_score({}, negative_space=0.0) == 40
+
+
+def test_score_reaches_both_limits():
+    """The combined score can be as low as 0 and as high as 100."""
+    assert scoring.compute_score({}, negative_space=1.0) == 0
+    assert scoring.compute_score({"cup": 10}, negative_space=0.0) == 100
