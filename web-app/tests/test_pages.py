@@ -6,6 +6,7 @@ from pages import pages
 WEB_APP_DIR = Path(__file__).resolve().parent.parent
 VALID_ID = "6650a1f2c3d4e5f6a7b8c9d0"
 
+
 def test_dashboard_renders(client):
     response = client.get("/")
     assert response.status_code == 200

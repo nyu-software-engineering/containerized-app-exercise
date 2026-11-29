@@ -5,24 +5,24 @@ from pymongo import MongoClient
 
 from pages import pages
 
+
 def create_app(test_config=None, mongo_client=None):
-    '''Build and configure flask application and mongodb mock client for testing'''
+    """Build and configure flask application and mongodb mock client for testing"""
 
     app = Flask(__name__)
 
-
     app.config.from_mapping(
-        MONGO_URI=os.environ.get('MONGO_URI', 'mongodb://localhost:27017'),
-        MONGO_DB=os.environ.get('MONGO_DB', 'filler_coach'),
-        MAX_CONTENT_LENGTH=16 * 1024 * 1024  # 16 MB limit for file uploads
+        MONGO_URI=os.environ.get("MONGO_URI", "mongodb://localhost:27017"),
+        MONGO_DB=os.environ.get("MONGO_DB", "filler_coach"),
+        MAX_CONTENT_LENGTH=16 * 1024 * 1024,  # 16 MB limit for file uploads
     )
 
     if test_config:
         app.config.update(test_config)
 
     # Initialize MongoDB client
-    client = mongo_client or MongoClient(app.config['MONGO_URI'])
-    app.db = client[app.config['MONGO_DB']]
+    client = mongo_client or MongoClient(app.config["MONGO_URI"])
+    app.db = client[app.config["MONGO_DB"]]
     app.fs = gridfs.GridFS(app.db)
 
     app.register_blueprint(pages)
