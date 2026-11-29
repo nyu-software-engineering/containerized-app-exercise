@@ -182,44 +182,48 @@ def sound_detail(sound_id):
 @flask_login.login_required
 def edit_sound(sound_id):
     """Allow users to edit their own sounds."""
-    try:
-        query = {
-            "_id": ObjectId(sound_id),
-            "user_id": flask_login.current_user.id,
-        }
-        sound = db.sounds.find_one(query)
-    except InvalidId:
+    if not ObjectId.is_valid(sound_id):
         abort(404)
 
-    if sound is None:
+    query = {"_id": ObjectId(sound_id), "user_id": flask_login.current_user.id}
+    sound = db.sounds.find_one(query)
+
+    if not sound:
         abort(404)
 
     if request.method == "POST":
-        name = request.form.get("name", "").strip()
-        material = request.form.get("material", "").strip()
-        instrument = request.form.get("instrument", "").strip()
+        updates = {
+            "name": request.form.get("name", "").strip(),
+            "material": request.form.get("material", "").strip(),
+            "instrument.type": request.form.get("instrument", "").strip(),
+            "volume": request.form.get("volume", sound.get("volume", 100), type=int),
+            "playback_speed": request.form.get(
+                "playback_speed", sound.get("playback_speed", 1), type=float
+            ),
+            "pitch": request.form.get("pitch", sound.get("pitch", 0), type=int),
+        }
 
-        if not name or not material or not instrument:
+        if not all(updates[key] for key in ("name", "material", "instrument.type")):
             return (
                 render_template(
-                    "edit_sound.html",
-                    sound=sound,
-                    error="All fields are required.",
+                    "edit_sound.html", sound=sound, error="All fields are required."
                 ),
                 400,
             )
 
-        db.sounds.update_one(
-            query,
-            {
-                "$set": {
-                    "name": name,
-                    "material": material,
-                    "instrument.type": instrument,
-                }
-            },
-        )
+        if not (
+            0 <= updates["volume"] <= 100
+            and 0.5 <= updates["playback_speed"] <= 2
+            and -12 <= updates["pitch"] <= 12
+        ):
+            return (
+                render_template(
+                    "edit_sound.html", sound=sound, error="Invalid audio settings."
+                ),
+                400,
+            )
 
+        db.sounds.update_one(query, {"$set": updates})
         return redirect(url_for("sound_detail", sound_id=sound_id))
 
     return render_template("edit_sound.html", sound=sound)
