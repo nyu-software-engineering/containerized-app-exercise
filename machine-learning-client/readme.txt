@@ -14,6 +14,9 @@ label or an unlabeled date. Return deadlines and expiration dates are skipped.
 If two dates of the same highest priority disagree, date is null for review.
 
 Scan one English-language receipt from a PNG or JPEG with Python 3.10+.
+Install the runtime dependencies with pipenv sync and run the command below
+inside pipenv shell. Phone JPEGs with EXIF orientation are rotated or mirrored
+to their displayed orientation before scanning. The original photo is preserved.
 Install Tesseract 5 with English language data and put tesseract on PATH.
 On macOS use brew install tesseract. On Ubuntu or Debian install the packages
 tesseract-ocr and tesseract-ocr-eng. Run these commands from this directory:

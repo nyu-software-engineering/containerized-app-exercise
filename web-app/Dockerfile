@@ -12,7 +12,7 @@ RUN python -m pip install --no-cache-dir pipenv==2024.4.1 \
 FROM dependencies AS test
 
 RUN pipenv sync --dev
-COPY app.py pyproject.toml ./
+COPY app.py receipt_model.py pyproject.toml ./
 COPY templates/ ./templates/
 COPY static/ ./static/
 COPY tests/ ./tests/
@@ -28,7 +28,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY --from=dependencies /app/.venv /app/.venv
-COPY app.py ./
+COPY app.py receipt_model.py ./
 COPY templates/ ./templates/
 COPY static/ ./static/
 

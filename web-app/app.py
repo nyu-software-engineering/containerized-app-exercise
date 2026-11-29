@@ -1,62 +1,80 @@
-"""Flask pages for receipt upload and preview."""
+"""Receipt upload, OCR forwarding, and MongoDB configuration."""
 
 import os
-
 import requests
 from flask import Flask, jsonify, render_template, request
-
-app = Flask(__name__)
-app.config.update(
-    MAX_CONTENT_LENGTH=5_000_000,
-    OCR_URL=os.environ.get("OCR_URL", "http://127.0.0.1:8001/ocr"),
-)
+from pymongo import MongoClient
 
 
-@app.get("/")
-def upload_receipt():
-    """Render the receipt upload and preview page."""
-    return render_template("upload.html")
+def create_app(config=None, collection=None):
+    """Build an app and configure its receipt collection."""
+    application = Flask(__name__)
+    application.config.from_mapping(
+        MONGO_URI=os.environ.get("MONGO_URI", "mongodb://localhost:27017"),
+        MONGO_DB=os.environ.get("MONGO_DB", "receipt_tracker"),
+        MAX_CONTENT_LENGTH=5_000_000,
+        OCR_URL=os.environ.get("OCR_URL", "http://127.0.0.1:8001/ocr"),
+    )
+    application.config.update(config or {})
+    if collection is None:
+        mongo = MongoClient(
+            application.config["MONGO_URI"],
+            serverSelectionTimeoutMS=3000,
+            connectTimeoutMS=3000,
+            socketTimeoutMS=5000,
+            connect=False,
+        )
+        application.extensions["mongo_client"] = mongo
+        collection = mongo[application.config["MONGO_DB"]]["receipts"]
+    application.extensions["receipts"] = collection
+
+    @application.get("/")
+    def upload_receipt():
+        """Render the existing receipt upload and preview page."""
+        return render_template("upload.html")
+
+    @application.errorhandler(413)
+    def image_too_large(_error):
+        """Return a readable error when an upload exceeds the limit."""
+        return jsonify(error="The image exceeds 5 MB."), 413
+
+    @application.post("/api/receipts/scan")
+    def scan_receipt():
+        """Forward raw image bytes and return the OCR result."""
+        if request.mimetype not in {"image/png", "image/jpeg"}:
+            return jsonify(error="Choose a PNG or JPEG image."), 415
+
+        image = request.get_data()
+        if not image:
+            return jsonify(error="Choose a receipt image first."), 400
+
+        try:
+            with requests.post(
+                application.config["OCR_URL"],
+                data=image,
+                headers={"Content-Type": request.mimetype},
+                timeout=(3, 40),
+                allow_redirects=False,
+            ) as response:
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise ValueError("Expected a JSON object")
+                status = response.status_code
+        except requests.exceptions.Timeout:
+            return jsonify(error="Scanning timed out. Please try again."), 504
+        except ValueError:
+            return jsonify(error="The OCR service returned an invalid response."), 502
+        except requests.exceptions.RequestException:
+            return jsonify(error="The OCR service is unavailable."), 503
+
+        return jsonify(payload), status
+
+    @application.get("/dashboard")
+    def expense_dashboard():
+        """Render the expense dashboard."""
+        return render_template("dashboard.html")
+
+    return application
 
 
-@app.errorhandler(413)
-def image_too_large(_error):
-    """Return a readable error when an upload exceeds the limit."""
-    return jsonify(error="The image exceeds 5 MB."), 413
-
-
-@app.post("/api/receipts/scan")
-def scan_receipt():
-    """Forward raw image bytes and return the OCR result."""
-    if request.mimetype not in {"image/png", "image/jpeg"}:
-        return jsonify(error="Choose a PNG or JPEG image."), 415
-
-    image = request.get_data()
-    if not image:
-        return jsonify(error="Choose a receipt image first."), 400
-
-    try:
-        with requests.post(
-            app.config["OCR_URL"],
-            data=image,
-            headers={"Content-Type": request.mimetype},
-            timeout=(3, 40),
-            allow_redirects=False,
-        ) as response:
-            payload = response.json()
-            if not isinstance(payload, dict):
-                raise ValueError("Expected a JSON object")
-            status = response.status_code
-    except requests.exceptions.Timeout:
-        return jsonify(error="Scanning timed out. Please try again."), 504
-    except ValueError:
-        return jsonify(error="The OCR service returned an invalid response."), 502
-    except requests.exceptions.RequestException:
-        return jsonify(error="The OCR service is unavailable."), 503
-
-    return jsonify(payload), status
-
-
-@app.get("/dashboard")
-def expense_dashboard():
-    """Render the expense dashboard."""
-    return render_template("dashboard.html")
+app = create_app()
