@@ -9,6 +9,16 @@ RUN python -m pip install --no-cache-dir pipenv==2024.4.1 \
     && pipenv verify \
     && pipenv sync
 
+FROM dependencies AS test
+
+RUN pipenv sync --dev
+COPY app.py pyproject.toml ./
+COPY templates/ ./templates/
+COPY static/ ./static/
+COPY tests/ ./tests/
+
+CMD ["pipenv", "run", "python", "-m", "pytest"]
+
 FROM python:3.10-slim-bookworm AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
