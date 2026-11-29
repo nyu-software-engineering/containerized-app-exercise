@@ -12,6 +12,7 @@ flask = "*"
 pytest = "*"
 pytest-flask = "*"
 pytest-cov = "*"
+black = "*"
 
 [requires]
 python_version = "3.10"
