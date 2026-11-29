@@ -12,12 +12,11 @@ def receipt_fixture():
 
 
 def test_existing_page():
-    """Keep the upload page and static script available before API implementation."""
+    """Keep the upload page and static script available."""
     response = app.test_client().get("/")
     assert response.status_code == 200
     assert b"Upload a receipt" in response.data
     assert app.test_client().get("/static/upload.js").status_code == 200
-    assert app.test_client().get("/api/receipts").status_code == 404
 
 
 def test_database_configuration(monkeypatch):

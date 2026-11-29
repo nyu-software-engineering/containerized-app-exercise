@@ -7,6 +7,7 @@ from flask import Flask, jsonify, render_template, request
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
+from receipt_api import api
 from receipt_model import CATEGORIES, valid_date
 
 
@@ -78,6 +79,7 @@ def create_app(config=None, collection=None):
         application.extensions["mongo_client"] = mongo
         collection = mongo[application.config["MONGO_DB"]]["receipts"]
     application.extensions["receipts"] = collection
+    application.register_blueprint(api)
 
     @application.get("/")
     def upload_receipt():
@@ -147,4 +149,3 @@ def create_app(config=None, collection=None):
 
 
 app = create_app()
-
