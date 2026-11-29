@@ -1,0 +1,30 @@
+[
+  {
+    "time": {"$date": "2026-06-03T14:30:00Z"},
+    "status": "done",
+    "engine": "demo",
+    "text": "BEST BY 2026-06-08",
+    "dates": [{"date": "2026-06-08", "label": "best", "raw": "06/08/26"}],
+    "problems": []
+  },
+  {
+    "time": "2026-06-02T09:15:00-04:00",
+    "status": "failed",
+    "engine": "rapidocr",
+    "text": "",
+    "dates": [],
+    "problems": ["no_text"],
+    "error": "Unreadable package"
+  },
+  {
+    "time": "2026-06-01T07:00:00Z",
+    "status": "done",
+    "engine": "rapidocr",
+    "text": "MFG 06/01  USE BY 06/11",
+    "dates": [
+      {"date": "2026-06-01", "label": "made", "raw": "06/01"},
+      {"date": "2026-06-11", "label": "use", "raw": "06/11"}
+    ],
+    "problems": ["many"]
+  }
+]
