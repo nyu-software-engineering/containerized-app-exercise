@@ -5,6 +5,8 @@ import requests
 from flask import Flask, jsonify, render_template, request
 from pymongo import MongoClient
 
+from receipt_api import api
+
 
 def create_app(config=None, collection=None):
     """Build an app and configure its receipt collection."""
@@ -27,6 +29,7 @@ def create_app(config=None, collection=None):
         application.extensions["mongo_client"] = mongo
         collection = mongo[application.config["MONGO_DB"]]["receipts"]
     application.extensions["receipts"] = collection
+    application.register_blueprint(api)
 
     @application.get("/")
     def upload_receipt():
@@ -68,11 +71,6 @@ def create_app(config=None, collection=None):
             return jsonify(error="The OCR service is unavailable."), 503
 
         return jsonify(payload), status
-
-    @application.get("/dashboard")
-    def expense_dashboard():
-        """Render the expense dashboard."""
-        return render_template("dashboard.html")
 
     return application
 
