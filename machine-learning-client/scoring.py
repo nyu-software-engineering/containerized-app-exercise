@@ -1,6 +1,5 @@
 """Messiness scoring for Rate My Desk."""
 
-# PLACEHOLDER: proposed weights, pending team confirmation
 # names must match the YOLO labels exactly
 OBJECT_WEIGHTS = {
     "banana": 15,
@@ -25,12 +24,10 @@ OBJECT_WEIGHTS = {
     "cell phone": 3,
 }
 
-# PLACEHOLDER: proposed score formula settings, pending team confirmation
 MAX_SCORE = 100
 OBJECT_SHARE = 0.6
 CLUTTER_SHARE = 0.4
 
-# PLACEHOLDER: proposed tier cutoffs, pending team confirmation
 # each tier is listed with its highest score, from cleanest to messiest
 TIER_THRESHOLDS = [
     ("Monk", 15),
