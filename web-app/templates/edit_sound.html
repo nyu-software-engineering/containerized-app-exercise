@@ -28,10 +28,52 @@
                value="{{ sound.instrument.type if sound.instrument else '' }}"
                required>
 
+        <h2>Customize Instrument</h2>
+
+        <h3>Audio Preview</h3>
+        <audio id="audio-player"
+               src="{{ url_for('play_audio', sound_id=sound._id) }}">
+        </audio>
+        <button id="play-pause-btn" type="button">Play</button>
+
+        <div class="instrument-controls">
+            <div>
+                <label for="volume-slider">Volume:</label>
+                <input type="range" id="volume-slider" name="volume"
+                       min="0" max="100"
+                       value="{{ sound.get('volume', 100) }}">
+                <span id="volume-value"></span>
+            </div>
+
+            <div>
+                <label for="speed-slider">Playback Speed:</label>
+                <input type="range" id="speed-slider" name="playback_speed"
+                       min="0.5" max="2" step="0.1"
+                       value="{{ sound.get('playback_speed', 1) }}">
+                <span id="speed-value"></span>
+            </div>
+            
+            <div>
+                <label for="pitch-slider">Pitch:</label>
+                <input type="range" id="pitch-slider" name="pitch"
+                       min="-12" max="12" step="1"
+                       value="{{ sound.get('pitch', 0) }}">
+                <span id="pitch-value">0 semitones</span>
+            </div>
+
+            <button id="reset-settings-btn" type="button">
+                Reset Settings
+            </button>
+        </div>
+
         <button type="submit">Save Changes</button>
         <a href="{{ url_for('sound_detail', sound_id=sound._id) }}">
             Cancel
         </a>
+
     </form>
 </article>
+
+<script src="{{ url_for('static', filename='audio-player.js') }}"></script>
+<script src="{{ url_for('static', filename='instrument-controls.js') }}"></script>
 {% endblock %}

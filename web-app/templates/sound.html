@@ -14,7 +14,12 @@
     <a href="{{ url_for('edit_sound', sound_id=sound._id) }}">Edit Sound</a>
 
     <h2>Audio Preview</h2>
-    <audio id="audio-player" src="{{ url_for('play_audio', sound_id=sound._id) }}"></audio>
+    <audio id="audio-player"
+           src="{{ url_for('play_audio', sound_id=sound._id) }}"
+           data-volume="{{ sound.get('volume', 100) }}"
+           data-speed="{{ sound.get('playback_speed', 1) }}"
+           data-pitch="{{ sound.get('pitch', 0) }}">
+    </audio>
     <button id="play-pause-btn" type="button">Play</button>
 
     <h2>Choose a Music Genre</h2>
@@ -37,4 +42,5 @@
 </article>
 <script src="{{url_for('static', filename='genre-selection.js')}}"></script>
 <script src="{{url_for('static', filename='audio-player.js')}}"></script>
+<script src="{{ url_for('static', filename='instrument-controls.js') }}"></script>
 {% endblock %}
