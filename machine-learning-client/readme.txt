@@ -16,6 +16,12 @@ The command prints JSON with raw_text and the parsed fields. On the synthetic
 CORNER DELI receipt, it reads a subtotal of 1722 cents, tax of 153 cents, and
 a total of 1875 cents. Replace its path with your own receipt, quoted if needed.
 
+A printed subtotal, tax or total can share a line with its amount or have the
+amount alone on the next line. For example, "Sales tax (8.875%)" followed by
+"$1.53" gives tax_cents=153. Dotted leaders between labels and prices are
+accepted. Blank lines, page breaks and separate columns of labels or prices
+leave the pairing uncertain, so those split amounts are left for manual review.
+
 For local tests, install Python 3.10 and Pipenv, then run from this directory:
 
     pipenv sync --dev
