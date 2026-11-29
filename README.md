@@ -11,10 +11,30 @@ editing receipt details. The OCR client reads English-language PNG/JPEG receipts
 with Tesseract and returns recognized text, the purchase date, total, and tax.
 Amounts are integer cents; missing or conflicting fields are `null`.
 
-The expense dashboard, receipt APIs, MongoDB integration, and three-service Docker
-Compose setup are planned work. The Web page and OCR client currently run
-independently; no database, environment variables, or API keys are required yet.
+The expense dashboard, receipt CRUD APIs, and application database integration
+are planned work. Compose runs Web, OCR, and MongoDB together; the Web page can
+scan a receipt and fill the editable review form. Saving receipts is future work.
 See the [assignment requirements](./instructions.md).
+
+## Run the receipt scanner with Docker Compose
+
+With Docker running, execute from the repository root:
+
+```sh
+docker compose up -d --build --wait
+docker compose ps
+```
+
+Open [http://localhost:8000/](http://localhost:8000/), choose a PNG/JPEG receipt,
+then click **Scan receipt**. Review and edit the extracted fields after scanning.
+The bundled `machine-learning-client/tests/fixtures/corner-deli.png` is a sample.
+
+If port 8000 is occupied, set `WEB_PORT` before startup: `export WEB_PORT=8002`
+on macOS/Linux, or `$env:WEB_PORT="8002"` in PowerShell. Open that port instead.
+
+Web calls `http://ocr:8001/ocr` through `OCR_URL`. OCR runs its HTTP service on
+the Compose network; its port is not published on the host. MongoDB is available
+for later storage integration. Stop the stack with `docker compose down`.
 
 ## Run MongoDB with Docker Compose
 
@@ -43,8 +63,6 @@ Stop with `docker compose down`. Data is stored in the named `mongo_data` volume
 and survives container removal and recreation. Adding `--volumes` to `down`
 deletes the stored data.
 
-Compose currently starts only MongoDB; Web and OCR integration is follow-up work.
-
 ## Run the Web page with Docker
 
 Install Docker with a running Linux container engine (Docker Desktop on macOS
@@ -60,9 +78,8 @@ the locked dependencies are installed inside the image. No local Python setup
 is needed. The image includes the Flask app, HTML template, and static JavaScript
 and runs as a non-root user with debug mode disabled.
 
-Choose a PNG or JPEG receipt image up to 5 MB to see its preview. You can edit
-the receipt fields and use **Check details** for local form validation. This
-page does not yet send the image to OCR or save receipt data.
+This command runs Web alone for page preview and manual editing. Use the Compose
+setup above to scan receipts with OCR. Receipt saving is not yet implemented.
 
 The container uses Flask's development server for this local preview. Port 8000
 on your computer maps to port 5000 inside the container. If port 8000 is in use,
