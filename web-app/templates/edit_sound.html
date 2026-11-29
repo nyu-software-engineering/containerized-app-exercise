@@ -25,7 +25,7 @@
 
         <label for="instrument">Instrument</label>
         <input type="text" id="instrument" name="instrument"
-               value="{{ sound.instrument.type if sound.instrument else '' }}"
+               value="{{ sound.instrument.type if sound.instrument is mapping else (sound.instrument or '') }}"
                required>
 
         <h2>Customize Instrument</h2>

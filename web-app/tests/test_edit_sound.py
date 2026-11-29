@@ -56,7 +56,7 @@ def test_edit_sound_update(client, user_id):
 
     assert sound["name"] == "Desk knock"
     assert sound["material"] == "wood"
-    assert sound["instrument"]["type"] == "drum"
+    assert sound["instrument"] == "drum"
     assert sound["analysis"]["note"] == "A5"
     assert sound["user_id"] == user_id
 

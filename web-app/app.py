@@ -200,7 +200,7 @@ def edit_sound(sound_id):
         updates = {
             "name": request.form.get("name", "").strip(),
             "material": request.form.get("material", "").strip(),
-            "instrument.type": request.form.get("instrument", "").strip(),
+            "instrument": request.form.get("instrument", "").strip(),
             "volume": request.form.get("volume", sound.get("volume", 100), type=int),
             "playback_speed": request.form.get(
                 "playback_speed", sound.get("playback_speed", 1), type=float
@@ -208,7 +208,7 @@ def edit_sound(sound_id):
             "pitch": request.form.get("pitch", sound.get("pitch", 0), type=int),
         }
 
-        if not all(updates[key] for key in ("name", "material", "instrument.type")):
+        if not all(updates[key] for key in ("name", "material", "instrument")):
             return (
                 render_template(
                     "edit_sound.html", sound=sound, error="All fields are required."
