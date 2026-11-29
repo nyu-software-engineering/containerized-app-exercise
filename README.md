@@ -1,4 +1,5 @@
 [![ML client CI](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/ml-client-ci.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/ml-client-ci.yml)
+[![Web app CI](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/web-app-ci.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/web-app-ci.yml)
 [![Lint-free](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/lint.yml)
 
 # Receipt Scanner & Expense Tracker
@@ -14,6 +15,35 @@ The expense dashboard, receipt APIs, MongoDB integration, and three-service Dock
 Compose setup are planned work. The Web page and OCR client currently run
 independently; no database, environment variables, or API keys are required yet.
 See the [assignment requirements](./instructions.md).
+
+## Run MongoDB with Docker Compose
+
+With Docker running, execute from the repository root:
+
+```sh
+docker compose up -d --wait mongodb
+docker compose ps
+```
+
+The service uses `mongo:7.0.48` and publishes its port only on localhost.
+Connect from your computer with `mongodb://127.0.0.1:27017/receipt_tracker`;
+this local development service requires no credentials or starter data.
+
+If port 27017 is occupied, set `MONGO_PORT` before starting the service:
+`export MONGO_PORT=27018` on macOS/Linux, or `$env:MONGO_PORT="27018"` in
+PowerShell. Use that port in your connection URI as well.
+
+Open a database shell inside the container:
+
+```sh
+docker compose exec mongodb mongosh receipt_tracker
+```
+
+Stop with `docker compose down`. Data is stored in the named `mongo_data` volume
+and survives container removal and recreation. Adding `--volumes` to `down`
+deletes the stored data.
+
+Compose currently starts only MongoDB; Web and OCR integration is follow-up work.
 
 ## Run the Web page with Docker
 
@@ -163,7 +193,9 @@ branches, and manual dispatches. It builds the test image, runs pytest with the
 80% coverage threshold, builds the runtime image, and checks both a successful
 sample scan and rejection of an invalid image. It does not publish images.
 
+`Web app CI` runs for pull requests targeting `main`/`master` and pushes to those
+branches. It builds the Web test image, runs pytest with the existing 80% server
+coverage requirement, and builds the Web runtime image.
+
 The separate `lint-free` workflow checks Black and Pylint for each subsystem
-that contains Python files. The ML badge will report a result after the new
-workflow first runs on `main`. A web-app build/test workflow and its badge will
-be added when that subsystem is implemented.
+that contains Python files.

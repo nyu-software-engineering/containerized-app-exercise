@@ -1,7 +1,8 @@
-"""Flask upload page and MongoDB configuration for receipt storage."""
+"""Receipt upload, OCR forwarding, and MongoDB configuration."""
 
 import os
-from flask import Flask, render_template
+import requests
+from flask import Flask, jsonify, render_template, request
 from pymongo import MongoClient
 
 
@@ -11,7 +12,8 @@ def create_app(config=None, collection=None):
     application.config.from_mapping(
         MONGO_URI=os.environ.get("MONGO_URI", "mongodb://localhost:27017"),
         MONGO_DB=os.environ.get("MONGO_DB", "receipt_tracker"),
-        MAX_CONTENT_LENGTH=65536,
+        MAX_CONTENT_LENGTH=5_000_000,
+        OCR_URL=os.environ.get("OCR_URL", "http://127.0.0.1:8001/ocr"),
     )
     application.config.update(config or {})
     if collection is None:
@@ -30,6 +32,42 @@ def create_app(config=None, collection=None):
     def upload_receipt():
         """Render the existing receipt upload and preview page."""
         return render_template("upload.html")
+
+    @application.errorhandler(413)
+    def image_too_large(_error):
+        """Return a readable error when an upload exceeds the limit."""
+        return jsonify(error="The image exceeds 5 MB."), 413
+
+    @application.post("/api/receipts/scan")
+    def scan_receipt():
+        """Forward raw image bytes and return the OCR result."""
+        if request.mimetype not in {"image/png", "image/jpeg"}:
+            return jsonify(error="Choose a PNG or JPEG image."), 415
+
+        image = request.get_data()
+        if not image:
+            return jsonify(error="Choose a receipt image first."), 400
+
+        try:
+            with requests.post(
+                application.config["OCR_URL"],
+                data=image,
+                headers={"Content-Type": request.mimetype},
+                timeout=(3, 40),
+                allow_redirects=False,
+            ) as response:
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise ValueError("Expected a JSON object")
+                status = response.status_code
+        except requests.exceptions.Timeout:
+            return jsonify(error="Scanning timed out. Please try again."), 504
+        except ValueError:
+            return jsonify(error="The OCR service returned an invalid response."), 502
+        except requests.exceptions.RequestException:
+            return jsonify(error="The OCR service is unavailable."), 503
+
+        return jsonify(payload), status
 
     return application
 
