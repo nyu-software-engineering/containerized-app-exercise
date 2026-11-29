@@ -1,5 +1,8 @@
 The receipt parser takes OCR text from a US receipt and returns a draft for review.
-parse_receipt(text) returns date (YYYY-MM-DD), total_cents, and tax_cents.
+parse_receipt(text) returns merchant, date (YYYY-MM-DD), subtotal_cents,
+tax_cents, and total_cents. Subtotal is read from a printed subtotal line.
+For the merchant, the parser checks the first eight nonempty header lines,
+preferring a Merchant: or Store: label over a plausible name above the date.
 Missing fields and conflicting amounts are returned as None. An explicit zero is kept.
 
 Scan one English-language receipt from a PNG or JPEG with Python 3.10+.
@@ -9,9 +12,44 @@ tesseract-ocr and tesseract-ocr-eng. Run these commands from this directory:
 
     python -m receipts.ocr tests/fixtures/corner-deli.png
 
-The command prints JSON with raw_text, date, total_cents, and tax_cents.
-The sample is a synthetic receipt dated 2026-11-25 with a total of 1875 cents
-and tax of 153 cents. Replace its path with your own receipt, quoted if needed.
+The command prints JSON with raw_text and the parsed fields. On the synthetic
+CORNER DELI receipt, it reads a subtotal of 1722 cents, tax of 153 cents, and
+a total of 1875 cents. Replace its path with your own receipt, quoted if needed.
 
-Run all tests, including the sample scan:
-    python -m unittest discover -s tests
+For local tests, install Python 3.10 and Pipenv, then run from this directory:
+
+    pipenv sync --dev
+    pipenv run python -m pytest
+    pipenv run black --check receipts tests
+    pipenv run pylint receipts tests
+
+pytest runs the existing unittest tests, including the real sample scan.
+Tesseract with English language data must be installed for the image tests.
+Coverage of the receipts package must be at least 80% or the test command fails.
+
+After editing Pipfile, regenerate and commit Pipfile.lock with Python 3.10:
+    pipenv lock
+
+For Docker build, sample scan, custom-image mounts, and containerized test
+commands, see ../README.md. The Docker test target uses Pipenv 2024.4.1.
+
+OCR HTTP service
+
+From this directory, start the service with Python and Tesseract installed:
+
+    python -m receipts.api
+
+Or start it from the existing receipt-ocr Docker image:
+
+    docker run --rm -p 127.0.0.1:8001:8001 --entrypoint python receipt-ocr -m receipts.api --host 0.0.0.0
+
+POST a single image as the raw request body with Content-Length and the matching
+Content-Type (image/png or image/jpeg). The upload limit is 5,000,000 bytes.
+
+    curl -H 'Content-Type: image/png' --data-binary @tests/fixtures/corner-deli.png http://127.0.0.1:8001/ocr
+
+Success returns HTTP 200 and the same JSON fields as the CLI. Unknown fields
+are null and money is in cents. The service discards the upload after scanning.
+Errors return a JSON object with an error string. A 413 means the file is too
+large, 415 means unsupported media, and 422 means the image could not be read.
+Engine unavailability returns 503 and an OCR timeout returns 504.
