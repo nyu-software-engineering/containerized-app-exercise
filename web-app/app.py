@@ -128,11 +128,12 @@ def home():
 @app.route("/sounds/add", methods=["POST", "GET"])
 @flask_login.login_required
 def add_sound():
+    """Upload a sound snippet file"""
     if request.method == "POST":
-        """Upload a sound snippet file"""
         name = request.form.get("name", "").strip()
         instrument = request.form.get("instrument", "").strip()
         material = request.form.get("material", "").strip()
+        genre = request.form.get("genre", "ambient").strip()
         file = request.files.get("audio_file")
 
         if not name:
@@ -143,22 +144,26 @@ def add_sound():
             audio_file_id = fs.put(
                 file.read(),
                 filename=file.filename,
-                file_type=file.mimetype,
-                user_id=flask_login.current_user.id,
+                content_type=file.mimetype,
+                metadata={
+                    "user_id": flask_login.current_user.id,
+                },
             )
 
         db.sounds.insert_one(
             {
                 "user_id": flask_login.current_user.id,
                 "name": name,
+                "material": material,
+                "instrument": instrument,
+                "genre": genre,
                 "audio_file_id": audio_file_id,
             }
         )
 
         return redirect(url_for("home"))
 
-    else:
-        return render_template("add_sound.html")
+    return render_template("add_sound.html")
 
 
 @app.route("/sounds/<sound_id>")
@@ -181,6 +186,7 @@ def sound_detail(sound_id):
 @app.route("/sounds/<sound_id>/audio")
 @flask_login.login_required
 def play_audio(sound_id):
+    """Play the audio file."""
     try:
         sound = db.sounds.find_one(
             {"_id": ObjectId(sound_id), "user_id": flask_login.current_user.id}
@@ -194,7 +200,8 @@ def play_audio(sound_id):
     except gridfs.errors.NoFile:
         abort(404)
     return Response(
-        audio_file.read(), mimetype=audio_file.file_type or "application/octet-stream"
+        audio_file.read(),
+        mimetype=audio_file.content_type or "application/octet-stream",
     )
 
 

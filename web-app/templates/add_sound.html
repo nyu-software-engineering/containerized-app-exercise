@@ -14,7 +14,20 @@
             <input type="text" id="name" name="name" required>
 
             <label for="instrument">Instrument:</label>
-            <input type="text" id="instrument" name="instrument" required>
+            <select id="instrument" name = "instrument" required>
+                <option value="percussion">Percussion</option>
+                <option value="bass">Bass</option>
+                <option value="melody">Melody</option>
+                <option value="atmosphere">Atmosphere</option>
+            </select>
+
+            <label for="genre">Genre:</label>
+            <select id="genre" name = "genre" required>
+                <option value="ambient">Ambient</option>
+                <option value="lofi">Lo-fi</option>
+                <option value="electronic">Electronic</option>
+                <option value="experimental">Experimental</option>
+            </select>
 
             <label for="material">Material:</label>
             <input type="text" id="material" name="material" required>
