@@ -30,3 +30,11 @@ def test_upload_script(client):
     assert response.status_code == 200
     assert response.mimetype in {"application/javascript", "text/javascript"}
     assert response.data.strip()
+
+
+def test_dashboard_page(client):
+    """Keep the existing dashboard reachable after adding receipt APIs."""
+    response = client.get("/dashboard")
+    assert response.status_code == 200
+    assert response.mimetype == "text/html"
+    assert b"Expense Dashboard" in response.data
