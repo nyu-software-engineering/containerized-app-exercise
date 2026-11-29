@@ -10,10 +10,11 @@ services:
   web-app:
     build: ./web-app
     ports:
-      - "5000:5000"
+      - "${WEB_PORT:-5001}:5000"
     environment:
       MONGO_URI: mongodb://mongodb:27017/tactile
       MONGO_DBNAME: tactile
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in your environment}
     depends_on:
       - mongodb
 

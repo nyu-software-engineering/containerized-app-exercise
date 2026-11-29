@@ -177,6 +177,7 @@ def sound_detail(sound_id):
 
     return render_template("sound.html", sound=sound)
 
+
 @app.route("/sounds/<sound_id>/edit", methods=["GET", "POST"])
 @flask_login.login_required
 def edit_sound(sound_id):
@@ -199,11 +200,14 @@ def edit_sound(sound_id):
         instrument = request.form.get("instrument", "").strip()
 
         if not name or not material or not instrument:
-            return render_template(
-                "edit_sound.html",
-                sound=sound,
-                error="All fields are required.",
-            ), 400
+            return (
+                render_template(
+                    "edit_sound.html",
+                    sound=sound,
+                    error="All fields are required.",
+                ),
+                400,
+            )
 
         db.sounds.update_one(
             query,
@@ -219,6 +223,7 @@ def edit_sound(sound_id):
         return redirect(url_for("sound_detail", sound_id=sound_id))
 
     return render_template("edit_sound.html", sound=sound)
+
 
 @app.route("/sounds/<sound_id>/audio")
 @flask_login.login_required
