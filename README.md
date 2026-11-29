@@ -16,6 +16,35 @@ Compose setup are planned work. The Web page and OCR client currently run
 independently; no database, environment variables, or API keys are required yet.
 See the [assignment requirements](./instructions.md).
 
+## Run MongoDB with Docker Compose
+
+With Docker running, execute from the repository root:
+
+```sh
+docker compose up -d --wait mongodb
+docker compose ps
+```
+
+The service uses `mongo:7.0.48` and publishes its port only on localhost.
+Connect from your computer with `mongodb://127.0.0.1:27017/receipt_tracker`;
+this local development service requires no credentials or starter data.
+
+If port 27017 is occupied, set `MONGO_PORT` before starting the service:
+`export MONGO_PORT=27018` on macOS/Linux, or `$env:MONGO_PORT="27018"` in
+PowerShell. Use that port in your connection URI as well.
+
+Open a database shell inside the container:
+
+```sh
+docker compose exec mongodb mongosh receipt_tracker
+```
+
+Stop with `docker compose down`. Data is stored in the named `mongo_data` volume
+and survives container removal and recreation. Adding `--volumes` to `down`
+deletes the stored data.
+
+Compose currently starts only MongoDB; Web and OCR integration is follow-up work.
+
 ## Run the Web page with Docker
 
 Install Docker with a running Linux container engine (Docker Desktop on macOS
