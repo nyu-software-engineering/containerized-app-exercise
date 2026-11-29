@@ -57,4 +57,31 @@ def create_app():
 
         return render_template("index.html", scan=scan)
 
+    @app.post("/recipe")
+    def choose_recipe():
+        """Accept corrected ingredients and a recipe mode."""
+        mode = request.form.get("mode")
+        mode_labels = {
+            "good": "Make me dinner",
+            "terrible": "Make me regret it",
+        }
+        if mode not in mode_labels:
+            message = "Choose a recipe mode."
+            return render_template("index.html", error=message), 400
+
+        ingredients = [
+            value.strip()
+            for value in request.form.getlist("ingredients")
+            if value.strip()
+        ]
+        if not ingredients:
+            message = "Keep at least one ingredient."
+            return render_template("index.html", error=message), 400
+
+        return render_template(
+            "index.html",
+            recipe_mode=mode_labels[mode],
+            ingredients=ingredients,
+        )
+
     return app

@@ -1,3 +1,54 @@
-<label for="fridge-photo">Fridge photo</label>
-<input id="fridge-photo" name="image" type="file" accept="image/*" required>
-<button type="submit" disabled>Scan fridge</button>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fridge Recipes</title>
+</head>
+<body>
+  <main>
+    <h1>Fridge Recipes</h1>
+    <p>Upload a photo of your fridge to see what you can make.</p>
+
+    {% if error %}
+      <p role="alert">{{ error }}</p>
+    {% endif %}
+
+    <form action="{{ url_for('scan_fridge') }}" method="post"
+          enctype="multipart/form-data">
+      <label for="fridge-photo">Fridge photo</label>
+      <input id="fridge-photo" name="image" type="file" accept="image/*" required>
+      <button type="submit">Scan fridge</button>
+    </form>
+
+    {% if scan %}
+      <h2>Detected ingredients</h2>
+      {% if scan.detections %}
+        <p>Correct any guesses. Clear an ingredient to leave it out.</p>
+
+        <form action="{{ url_for('choose_recipe') }}" method="post">
+          {% for ingredient in scan.detections %}
+            <div>
+              <label for="ingredient-{{ loop.index }}">
+                Ingredient {{ loop.index }}
+              </label>
+              <input id="ingredient-{{ loop.index }}" name="ingredients"
+                     type="text" value="{{ ingredient.name }}">
+            </div>
+          {% endfor %}
+
+          <button type="submit" name="mode" value="good">Make me dinner</button>
+          <button type="submit" name="mode" value="terrible">Make me regret it</button>
+        </form>
+      {% else %}
+        <p>No ingredients detected. Try a clearer photo.</p>
+      {% endif %}
+    {% endif %}
+
+    {% if recipe_mode %}
+      <h2>{{ recipe_mode }}</h2>
+      <p>Selected ingredients: {{ ingredients | join(", ") }}</p>
+    {% endif %}
+  </main>
+</body>
+</html>
