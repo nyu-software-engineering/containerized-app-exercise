@@ -6,14 +6,13 @@ import mongomock.gridfs
 import numpy as np
 import main
 
-from main import connect_to_database
 
 
 def test_connect_to_database(monkeypatch):
     """Test that the client connects to the TACTILE database."""
     monkeypatch.setattr("main.pymongo.MongoClient", mongomock.MongoClient)
 
-    client, database = connect_to_database()
+    client, database = main.connect_to_database()
 
     assert database.name == "tactile"
     assert client is not None
@@ -23,7 +22,6 @@ def test_connect_to_database(monkeypatch):
 
 def test_main_without_audio_file(monkeypatch, capsys):
     """Test retrieving a sound that has no associated audio file."""
-    import main
 
     mongomock.gridfs.enable_gridfs_integration()
 
@@ -110,18 +108,23 @@ def test_main_processes_audio_file(monkeypatch):
     )
 
     class FakeAudioFile:
+        """Mock an audio file retrieved from GridFS."""
         filename = "test-audio.webm"
         metadata = {}
         length = 1024
 
         def read(self):
+            """Return mock audio file contents."""
             return b"fake-audio-data"
 
     class FakeGridFS:
+        """Mock GridFS for testing audio retrieval."""
         def __init__(self, database):
-            pass
+            """Initialize the mock GridFS instance."""
+            self.database = database
 
-        def get(self, file_id):
+        def get(self, _file_id):
+            """Return a mock audio file for the requested ID."""
             return FakeAudioFile()
 
     audio = np.random.randn(22050) * 0.1
