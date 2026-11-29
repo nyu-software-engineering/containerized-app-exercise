@@ -43,12 +43,37 @@ _HEADER_NOISE = re.compile(
 )
 
 
+_AMOUNT_ONLY = re.compile(rf"\$?\s*{_MONEY}")
+_LEADER_DOTS = re.compile(r"(?<=[A-Za-z%):])\s*\.{2,}(?=\s*(?:\$|-?\d|$))")
+_SUMMARY_PATTERNS = (_TOTAL, _TAX, _SUBTOTAL)
+
+
 def _cents(amount: str) -> int:
     return int(amount.replace(",", "").replace(".", ""))
 
 
 def _unambiguous(values: set[int]) -> int | None:
     return next(iter(values)) if len(values) == 1 else None
+
+
+def _summary_rows(lines: list[str]):
+    """Join an isolated price to its printed label when the pairing is unambiguous."""
+    for index, line in enumerate(lines):
+        if not _AMOUNT_ONLY.fullmatch(line):
+            yield line
+            continue
+        if index == 0 or not lines[index - 1]:
+            continue
+        if index + 1 < len(lines) and _AMOUNT_ONLY.fullmatch(lines[index + 1]):
+            # A column of prices cannot reliably be matched to a column of labels.
+            continue
+        if index > 1 and any(
+            pattern.fullmatch(f"{lines[index - 2]} {line}")
+            for pattern in _SUMMARY_PATTERNS
+        ):
+            # Two consecutive summary labels could refer to this single amount.
+            continue
+        yield f"{lines[index - 1]} {line}"
 
 
 def _printed_merchant(lines: list[str]) -> str | None:
@@ -71,7 +96,9 @@ def _printed_merchant(lines: list[str]) -> str | None:
                 line, prefix.end() if prefix else 0
             ):
                 break
-        if not any(char.isalpha() for char in name) or _HEADER_NOISE.search(name):
+        if not any(char.isalpha() for char in name) or _HEADER_NOISE.search(
+            _LEADER_DOTS.sub(" ", name).strip()
+        ):
             continue
         if labeled:
             return name
@@ -82,12 +109,17 @@ def _printed_merchant(lines: list[str]) -> str | None:
 
 def parse_receipt(text: str) -> dict[str, str | int | None]:
     """Return the printed merchant, date, and amounts in integer cents for review."""
-    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    # Preserve gaps and page boundaries when pairing prices with preceding labels.
+    layout = [
+        " ".join(line.split()) for line in text.replace("\f", "\n\n").splitlines()
+    ]
+    lines = [line for line in layout if line]
     totals = set()
     balances = set()
     taxes = set()
     subtotals = set()
-    for line in lines:
+    summary = [_LEADER_DOTS.sub(" ", line).strip() for line in layout]
+    for line in _summary_rows(summary):
         total = _TOTAL.fullmatch(line)
         if total:
             label, amount = total.groups()
