@@ -11,14 +11,14 @@
     <p>Instrument: {{ sound.instrument.type if sound.instrument else "not generated yet" }}</p>
     <p>Note: {{ sound.analysis.note if sound.analysis else "-" }}</p>
 
-    <h2>Audio Preview</h2>
+    <a href="{{ url_for('edit_sound', sound_id=sound._id) }}">Edit Sound</a>
 
-    <audio id="audio-player" src="{{url_for('play_audio', sound_id=sound._id)}}"></audio>
+    <h2>Audio Preview</h2>
+    <audio id="audio-player" src="{{ url_for('play_audio', sound_id=sound._id) }}"></audio>
     <button id="play-pause-btn" type="button">Play</button>
+
     <h2>Choose a Music Genre</h2>
-    
     <label for="genre-select">Genre:</label>
-    
     <select id="genre-select">
         <option value="">Select a genre</option>
         <option value="pop">Pop</option>
@@ -30,7 +30,7 @@
     </select>
     <p id="selected-genre"></p>
 
-    <form action="{{ url_for('delete', sound_id = sound._id) }}" method="POST">
+    <form action="{{ url_for('delete', sound_id=sound._id) }}" method="POST">
         <button type="submit">Delete</button>
     </form>
 
