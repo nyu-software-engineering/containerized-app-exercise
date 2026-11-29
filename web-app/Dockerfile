@@ -12,7 +12,7 @@ RUN python -m pip install --no-cache-dir pipenv==2024.4.1 \
 FROM dependencies AS test
 
 RUN pipenv sync --dev
-COPY app.py pyproject.toml ./
+COPY app.py receipt_model.py pyproject.toml ./
 COPY templates/ ./templates/
 COPY static/ ./static/
 COPY tests/ ./tests/
@@ -39,4 +39,3 @@ EXPOSE 5000
 STOPSIGNAL SIGINT
 
 CMD ["python", "-m", "flask", "--app", "app", "--no-debug", "run", "--host", "0.0.0.0", "--port", "5000"]
-
