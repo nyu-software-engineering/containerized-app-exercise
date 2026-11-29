@@ -60,4 +60,6 @@ def get_tier(score):
 
     A score on a cutoff stays in the lower tier.
     """
+    if not 0 <= score <= MAX_SCORE:
+        raise ValueError(f"Score must be from 0 to {MAX_SCORE}.")
     return next(name for name, highest in TIER_THRESHOLDS if score <= highest)

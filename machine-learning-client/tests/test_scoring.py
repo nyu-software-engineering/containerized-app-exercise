@@ -88,3 +88,10 @@ def test_score_reaches_both_limits():
 def test_tier_cutoffs(score, tier):
     """Scores on and around each cutoff get the right tier."""
     assert scoring.get_tier(score) == tier
+
+
+@pytest.mark.parametrize("score", [-1, 101])
+def test_tier_rejects_scores_out_of_range(score):
+    """Scores below 0 or above 100 raise an error."""
+    with pytest.raises(ValueError):
+        scoring.get_tier(score)
