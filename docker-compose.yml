@@ -13,6 +13,7 @@ services:
       - "5000:5000"
     environment:
       MONGO_URI: mongodb://mongodb:27017/tactile
+      MONGO_DBNAME: tactile
     depends_on:
       - mongodb
 
@@ -20,6 +21,7 @@ services:
     build: ./machine-learning-client
     environment:
       MONGO_URI: mongodb://mongodb:27017/tactile
+      MONGO_DBNAME: tactile
     depends_on:
       - mongodb
 

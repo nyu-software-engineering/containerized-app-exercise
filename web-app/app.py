@@ -151,8 +151,6 @@ def add_sound():
             {
                 "user_id": flask_login.current_user.id,
                 "name": name,
-                "instrument": {"type": instrument},
-                "material": material,
                 "audio_file_id": audio_file_id,
             }
         )
