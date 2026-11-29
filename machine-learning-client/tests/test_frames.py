@@ -1,3 +1,4 @@
+"""Tests for reading images."""
 
 import base64
 
@@ -8,7 +9,7 @@ from frames import FrameError, decode_frame
 
 
 def test_reads_plain_jpeg(frame):
-
+    """A plain base64 JPEG becomes an RGB array."""
 
     image = decode_frame(frame(width=8, height=6))
 
@@ -18,9 +19,7 @@ def test_reads_plain_jpeg(frame):
 
 
 def test_reads_browser_data_url(frame):
-
-
-   
+    """A data URL from the browser works."""
 
     image = decode_frame(frame(data_url=True))
     assert image.shape == (6, 8, 3)
