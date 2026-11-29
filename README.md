@@ -82,8 +82,40 @@ docker build --target test -t receipt-web-test ./web-app
 docker run --rm receipt-web-test
 ```
 
-These pytest/pytest-flask tests check the page and its JavaScript file. Python
-server coverage must reach 80%; browser behavior is outside this test scope.
+These pytest/pytest-flask tests check the page, its JavaScript file, database
+configuration, and receipt field validation. Python server coverage must reach
+80%; browser behavior is outside this test scope.
+
+## Reviewed receipt data
+
+The backend validates reviewed receipt objects with these field names. For example:
+
+```json
+{
+  "merchant": "Corner Deli",
+  "date": "2026-11-25",
+  "subtotal_cents": null,
+  "tax_cents": null,
+  "total_cents": 1875,
+  "category": "food",
+  "raw_text": null
+}
+```
+
+- Required fields: `merchant` (a nonblank string, up to 200 characters after
+  trimming), `date` (a valid `YYYY-MM-DD` calendar date), and `total_cents`.
+- Amounts use nonnegative integer cents: `1875` means $18.75. Fractional values,
+  booleans, and values above the signed 64-bit integer limit are rejected.
+- `subtotal_cents` and `tax_cents` may be omitted or `null` when unknown;
+  `total_cents` must be provided and cannot be `null`.
+- `category` must be `food`, `transport`, `shopping`, or `other`. Omitting it or
+  sending an empty string defaults to `other`; `null` is not a valid category.
+- `raw_text` may be omitted, `null`, or a string up to 20,000 characters.
+  Unknown fields are rejected.
+
+The frontend should convert dollar inputs to integer cents before submission.
+This is the reviewed-data contract; receipt save/retrieve/edit/delete APIs are
+still planned work in this PR.
 
 ## Run OCR with Docker
 
