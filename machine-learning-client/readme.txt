@@ -5,6 +5,14 @@ For the merchant, the parser checks the first eight nonempty header lines,
 preferring a Merchant: or Store: label over a plausible name above the date.
 Missing fields and conflicting amounts are returned as None. An explicit zero is kept.
 
+Purchase dates can be ISO dates, US month/day/year dates with slashes or
+hyphens, or English dates such as "Nov. 25, 2026" and "25 November 2026".
+Numeric dates are month-first. Two-digit years 00-68 map to 2000-2068 and
+69-99 to 1969-1999. Invalid dates and dates without a year are skipped.
+Sale, purchase and transaction date labels take priority over a generic Date
+label or an unlabeled date. Return deadlines and expiration dates are skipped.
+If two dates of the same highest priority disagree, date is null for review.
+
 Scan one English-language receipt from a PNG or JPEG with Python 3.10+.
 Install Tesseract 5 with English language data and put tesseract on PATH.
 On macOS use brew install tesseract. On Ubuntu or Debian install the packages
