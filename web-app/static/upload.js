@@ -2,14 +2,16 @@ const fileInput = document.querySelector("#receipt-file");
 const preview = document.querySelector("#preview");
 const message = document.querySelector("#message");
 const removeButton = document.querySelector("#remove-receipt");
-
+const scanButton = document.querySelector("#scan-receipt");
 const ALLOWED_TYPES = new Set(["image/png", "image/jpeg"]);
 const MAX_BYTES = 5_000_000;
 
 let previewUrl = null;
 let selectionVersion = 0;
+let scanController = null;
 
 function clearPreview() {
+  resetReceiptScan();
   preview.hidden = true;
   preview.removeAttribute("src");
 
@@ -81,6 +83,7 @@ fileInput.addEventListener("change", async () => {
 
     preview.src = url;
     preview.hidden = false;
+    scanButton.disabled = false;
     message.textContent = `Preview ready: ${file.name}`;
   } catch {
     if (thisSelection !== selectionVersion) {
@@ -151,3 +154,88 @@ reviewForm.addEventListener("submit", (event) => {
 
   reviewMessage.textContent = "Receipt details checked.";
 });
+function setReviewDisabled(disabled) {
+  for (const control of reviewForm.elements) {
+    control.disabled = disabled;
+  }
+}
+
+function resetReceiptScan() {
+  if (scanController !== null) {
+    scanController.abort();
+  }
+
+  scanController = null;
+  scanButton.disabled = true;
+  scanButton.textContent = "Scan receipt";
+  setReviewDisabled(false);
+}
+
+async function scanReceipt() {
+  const file = fileInput.files[0];
+
+  if (!file || preview.hidden || scanController !== null) {
+    return;
+  }
+
+  const controller = new AbortController();
+  const version = selectionVersion;
+
+  scanController = controller;
+  scanButton.disabled = true;
+  scanButton.textContent = "Scanning…";
+  setReviewDisabled(true);
+  message.textContent = "Reading your receipt…";
+
+  try {
+    const response = await fetch("/api/receipts/scan", {
+      method: "POST",
+      headers: {
+        "Content-Type": file.type,
+      },
+      body: file,
+      signal: controller.signal,
+    });
+
+    const result = await response.json();
+
+    if (
+      scanController !== controller ||
+      version !== selectionVersion
+    ) {
+      return;
+    }
+
+    if (!response.ok) {
+      message.textContent =
+        typeof result.error === "string"
+          ? result.error
+          : "Scanning failed. Please try again.";
+      return;
+    }
+
+    fillReviewForm(result);
+    message.textContent =
+      "Receipt scanned. Review and correct the details.";
+  } catch (error) {
+    if (
+      scanController !== controller ||
+      version !== selectionVersion ||
+      error.name === "AbortError"
+    ) {
+      return;
+    }
+
+    message.textContent =
+      "Could not scan the receipt. Please try again.";
+  } finally {
+    if (scanController === controller) {
+      scanController = null;
+      scanButton.disabled = preview.hidden;
+      scanButton.textContent = "Scan receipt";
+      setReviewDisabled(false);
+    }
+  }
+}
+
+scanButton.addEventListener("click", scanReceipt);

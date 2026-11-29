@@ -13,12 +13,23 @@ class ReceiptOCRError(Exception):
     """The OCR engine could not produce receipt text."""
 
 
+class EngineUnavailable(ReceiptOCRError):
+    """The Tesseract executable is missing."""
+
+
+class ScanTimeout(ReceiptOCRError):
+    """The engine exceeded its time budget."""
+
+
+IMAGE_SIGNATURES = {"image/png": b"\x89PNG\r\n\x1a\n", "image/jpeg": b"\xff\xd8\xff"}
+
+
 def extract_text(image_path: str | Path) -> str:
     """Recognize an English receipt in a PNG or JPEG file."""
     # The child reads the same file descriptor, so its offset must match seek(0).
     with Path(image_path).open("rb", buffering=0) as image:
         header = image.read(8)
-        if not header.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")):
+        if not header.startswith(tuple(IMAGE_SIGNATURES.values())):
             raise ReceiptOCRError("Use a PNG or JPEG receipt image.")
         image.seek(0)
         try:
@@ -32,9 +43,9 @@ def extract_text(image_path: str | Path) -> str:
                 timeout=30,
             )
         except FileNotFoundError as exc:
-            raise ReceiptOCRError("Install Tesseract and add it to PATH.") from exc
+            raise EngineUnavailable("Install Tesseract and add it to PATH.") from exc
         except subprocess.TimeoutExpired as exc:
-            raise ReceiptOCRError("OCR timed out after 30 seconds.") from exc
+            raise ScanTimeout("OCR timed out after 30 seconds.") from exc
         except subprocess.CalledProcessError as exc:
             raise ReceiptOCRError(
                 "Tesseract could not read the image. Check the file and English model."
