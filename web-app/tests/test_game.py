@@ -66,8 +66,30 @@ def test_best_score_and_game_end():
             set_instruction(g.cr, True, "fist")
             g.score_gesture("fist")
         set_instruction(g.cr, True, "fist")
-        g.score_gesture("shaka")  # lose the round
+        g.score_gesture("shaka") 
     assert g.start_round() == "This game has ended. Your best score was 2."
+
+
+def test_get_state():
+    """get_state reports max_rounds, rounds_left, best_score and the current round."""
+    g = Game(3)
+    assert g.get_state() == {"max_rounds": 3, "rounds_left": 3, "best_score": 0, "cr": None}
+    g.start_round()
+    state = g.get_state()
+    assert state["rounds_left"] == 2 and isinstance(state["cr"], Round)
+
+
+def test_reset():
+    """Reset restores rounds and best score, clears the round, and keeps max_rounds."""
+    g = Game(3)
+    g.start_round()
+    set_instruction(g.cr, True, "fist")
+    g.score_gesture("fist")
+    set_instruction(g.cr, True, "fist")
+    g.score_gesture("shaka")    
+    g.start_round()  
+    assert g.reset() == "Your game has been reset."
+    assert g.get_state() == {"max_rounds": 3, "rounds_left": 3, "best_score": 0, "cr": None}
 
 
 if __name__ == "__main__":

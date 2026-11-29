@@ -41,8 +41,9 @@ class Round:
 
 
 class Game:
-    def __init__(self, num_rounds: int = 5):
-        self.rounds_left = num_rounds
+    def __init__(self, max_rounds: int = 5):
+        self.max_rounds = max_rounds
+        self.rounds_left = max_rounds
         self.best_score = 0
         self.cr = None  # current round
 
@@ -74,3 +75,12 @@ class Game:
             f"This round is over. Your score was {score} "
             f"and your best score is {self.best_score}."
         )
+
+    def get_state(self) -> dict:
+        return dict(vars(self))
+
+    def reset(self) -> str:
+        self.rounds_left = self.max_rounds
+        self.best_score = 0
+        self.cr = None
+        return "Your game has been reset."
