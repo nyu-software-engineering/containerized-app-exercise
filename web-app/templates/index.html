@@ -9,7 +9,6 @@
 </head>
 <body>
 
-    <!-- Welcome Screen -->
     <section id="welcome-screen" class="screen">
         <h1>LET'S PLAY<br><span>SIMON SAYS!</span></h1>
 
@@ -24,22 +23,56 @@
 
     <section id="camera-screen" class="screen hidden">
 
+        <div id="game-stats" class="hidden">
+
+            <div class="stat">
+                <span class="stat-label">SCORE</span>
+                <span id="score">0</span>
+            </div>
+
+            <div class="stat">
+                <span class="stat-label">ROUND</span>
+                <span id="round-counter">1/5</span>
+            </div>
+
+        </div>
+
+        <div id="round-progress" class="hidden">
+            <div class="round-segment"></div>
+            <div class="round-segment"></div>
+            <div class="round-segment"></div>
+            <div class="round-segment"></div>
+            <div class="round-segment"></div>
+        </div>
+
         <h2 id="game-heading">Get Ready!</h2>
+
+        <h3 id="gesture-command" class="hidden"></h3>
 
         <div class="camera-container">
 
             <video id="webcam" autoplay playsinline muted></video>
 
-            <!-- Countdown Overlay -->
             <div id="countdown-overlay">
                 <span id="countdown-number">3</span>
             </div>
 
+            <canvas id="capture-canvas" class="hidden"></canvas>
+
+        </div>
+
+
+        <div id="round-timer" class="hidden">
+            <div class="timer-dot"></div>
+            <div class="timer-dot"></div>
+            <div class="timer-dot"></div>
         </div>
 
         <p id="game-instruction">
             Make sure your upper body is visible.
         </p>
+
+        <p id="game-feedback" role="status"></p>
 
     </section>
 
