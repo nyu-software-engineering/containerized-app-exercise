@@ -37,17 +37,16 @@ def create_app():
             message = "Could not reach ingredient detection. Try again."
             return render_template("index.html", error=message), 502
 
-        if result.status_code == 400:
-            message = "Choose a file that contains a valid photo."
-            return render_template("index.html", error=message), 400
-
-        if result.status_code == 413:
-            message = "That photo is too large. Choose a smaller one."
-            return render_template("index.html", error=message), 413
-
         if not result.ok:
-            message = "Ingredient detection is unavailable. Try again."
-            return render_template("index.html", error=message), 502
+            service_errors = {
+                400: ("Choose a file that contains a valid photo.", 400),
+                413: ("That photo is too large. Choose a smaller one.", 413),
+            }
+            message, status = service_errors.get(
+                result.status_code,
+                ("Ingredient detection is unavailable. Try again.", 502),
+            )
+            return render_template("index.html", error=message), status
 
         try:
             scan = result.json()
