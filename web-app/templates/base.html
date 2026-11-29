@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Inventory{% endblock %} | ExpiryMate</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="{{ url_for('inventory.index') }}">Expiry<span>Mate</span></a>
+      <nav aria-label="Main navigation">
+        <a href="{{ url_for('inventory.index') }}"{% if request.blueprint == 'inventory' %} aria-current="page"{% endif %}>Inventory</a>
+        <a href="{{ url_for('scans.activity') }}"{% if request.endpoint == 'scans.activity' %} aria-current="page"{% endif %}>Scan activity</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell main" id="main">
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <p class="notice {{ category }}" role="status">{{ message }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

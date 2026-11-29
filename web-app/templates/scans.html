@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Scan activity{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Scan activity</h1><p>Up to 50 recent scans and their recognition results.</p></div>
+</div>
+{% if records %}
+  <ul class="scan-list">
+    {% for scan in records %}
+      <li class="panel activity-row">
+        <div class="activity-heading">
+          <h2>{{ scan.when }}</h2>
+          <span class="tag">{{ scan.status }}</span>
+        </div>
+        <p class="ocr-text">{{ scan.text }}</p>
+        {% if scan.dates %}
+          <ul class="inline-dates">
+            {% for item in scan.dates %}
+              <li><time datetime="{{ item.date }}">{{ item.date }}</time> {{ item.label }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+        {% if scan.error %}<p class="notice error">{{ scan.error }}</p>{% endif %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <section class="panel empty"><h2>No scans yet</h2><p>Scans appear here after a photo is processed.</p></section>
+{% endif %}
+{% endblock %}
