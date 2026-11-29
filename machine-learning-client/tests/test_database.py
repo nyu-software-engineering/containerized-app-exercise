@@ -1,11 +1,12 @@
 """Tests for the MongoDB connection."""
 
+from unittest.mock import MagicMock
+
 import mongomock
 import mongomock.gridfs
-
 import numpy as np
-import main
 
+import main
 
 
 def test_connect_to_database(monkeypatch):
@@ -107,25 +108,14 @@ def test_main_processes_audio_file(monkeypatch):
         }
     )
 
-    class FakeAudioFile:
-        """Mock an audio file retrieved from GridFS."""
-        filename = "test-audio.webm"
-        metadata = {}
-        length = 1024
+    fake_audio_file = MagicMock()
+    fake_audio_file.filename = "test-audio.webm"
+    fake_audio_file.metadata = {}
+    fake_audio_file.length = 1024
+    fake_audio_file.read.return_value = b"fake-audio-data"
 
-        def read(self):
-            """Return mock audio file contents."""
-            return b"fake-audio-data"
-
-    class FakeGridFS:
-        """Mock GridFS for testing audio retrieval."""
-        def __init__(self, database):
-            """Initialize the mock GridFS instance."""
-            self.database = database
-
-        def get(self, _file_id):
-            """Return a mock audio file for the requested ID."""
-            return FakeAudioFile()
+    fake_gridfs = MagicMock()
+    fake_gridfs.get.return_value = fake_audio_file
 
     audio = np.random.randn(22050) * 0.1
     analysis = {
@@ -137,7 +127,7 @@ def test_main_processes_audio_file(monkeypatch):
     }
 
     monkeypatch.setattr(main, "connect_to_database", lambda: (client, database))
-    monkeypatch.setattr(main.gridfs, "GridFS", FakeGridFS)
+    monkeypatch.setattr(main.gridfs, "GridFS", lambda _database: fake_gridfs)
     monkeypatch.setattr(main.librosa, "load", lambda *args, **kwargs: (audio, 22050))
     monkeypatch.setattr(main, "analyze_audio", lambda *args: analysis)
     monkeypatch.setattr(main, "transform_audio", lambda *args: audio)
