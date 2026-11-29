@@ -43,6 +43,18 @@ Press `Ctrl+C` in the terminal to stop the server; `--rm` removes the stopped
 container. After changing the app, template, or JavaScript, rebuild the image
 and start a new container to see the changes.
 
+## Test the Web app
+
+Run from the repository root:
+
+```sh
+docker build --target test -t receipt-web-test ./web-app
+docker run --rm receipt-web-test
+```
+
+These pytest/pytest-flask tests check the page and its JavaScript file. Python
+server coverage must reach 80%; browser behavior is outside this test scope.
+
 ## Run OCR with Docker
 
 Install Docker with a running Linux container engine (Docker Desktop on macOS
