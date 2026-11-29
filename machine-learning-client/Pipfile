@@ -6,8 +6,15 @@ name = "pypi"
 [packages]
 pylint = "*"
 black = "*"
+pymongo = "*"
+librosa = "*"
+soundfile = "*"
+numpy = "*"
+scipy = "*"
 
 [dev-packages]
+pytest = "*"
+mongomock= "*"
 
 [requires]
 python_version = "3.10"

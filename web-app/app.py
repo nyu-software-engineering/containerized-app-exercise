@@ -5,7 +5,7 @@ import re
 import pymongo
 import gridfs
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, redirect, url_for, abort
+from flask import Flask, render_template, request, redirect, url_for, abort, Response
 from bson.objectid import ObjectId
 from bson.errors import InvalidId
 import flask_login
@@ -124,12 +124,15 @@ def home():
         "home.html", username=flask_login.current_user.username, sounds=list(sounds)
     )
 
+
 @app.route("/sounds/add", methods=["POST", "GET"])
 @flask_login.login_required
 def add_sound():
     if request.method == "POST":
         """Upload a sound snippet file"""
-        name = request.form.get("name").strip()
+        name = request.form.get("name", "").strip()
+        instrument = request.form.get("instrument", "").strip()
+        material = request.form.get("material", "").strip()
         file = request.files.get("audio_file")
 
         if not name:
@@ -139,16 +142,18 @@ def add_sound():
         if file and file.filename and fs is not None:
             audio_file_id = fs.put(
                 file.read(),
-                filename = file.filename,
-                file_type = file.mimetype,
+                filename=file.filename,
+                file_type=file.mimetype,
                 user_id=flask_login.current_user.id,
             )
 
-        db.sounds.insert_one({
-            "user_id": flask_login.current_user.id,
-            "name": name,
-            "audio_file_id": audio_file_id,
-        })
+        db.sounds.insert_one(
+            {
+                "user_id": flask_login.current_user.id,
+                "name": name,
+                "audio_file_id": audio_file_id,
+            }
+        )
 
         return redirect(url_for("home"))
 
@@ -215,6 +220,26 @@ def edit_sound(sound_id):
 
     return render_template("edit_sound.html", sound=sound)
 
+@app.route("/sounds/<sound_id>/audio")
+@flask_login.login_required
+def play_audio(sound_id):
+    try:
+        sound = db.sounds.find_one(
+            {"_id": ObjectId(sound_id), "user_id": flask_login.current_user.id}
+        )
+    except InvalidId:
+        abort(404)
+    if sound is None or not sound.get("audio_file_id"):
+        abort(404)
+    try:
+        audio_file = fs.get(sound["audio_file_id"])
+    except gridfs.errors.NoFile:
+        abort(404)
+    return Response(
+        audio_file.read(), mimetype=audio_file.file_type or "application/octet-stream"
+    )
+
+
 @app.route("/search")
 @flask_login.login_required
 def search():
@@ -248,6 +273,20 @@ def logout():
     """Log the user out."""
     flask_login.logout_user()
     return redirect(url_for("login"))
+
+
+@app.route("/sounds/<sound_id>/delete", methods=["POST"])
+@flask_login.login_required
+def delete(sound_id):
+    """delete the current recording"""
+    sound = db.sounds.find_one({"_id": ObjectId(sound_id)})
+
+    if sound and sound.get("audio_file_id"):
+        fs.delete(sound["audio_file_id"])
+
+    db.sounds.delete_one({"_id": ObjectId(sound_id)})
+
+    return redirect(url_for("home"))
 
 
 if __name__ == "__main__":
