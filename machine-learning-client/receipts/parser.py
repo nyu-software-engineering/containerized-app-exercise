@@ -1,8 +1,8 @@
 """Extract printed merchant names, dates and amounts from OCR text on US receipts."""
 
-from datetime import datetime
 import re
 
+from receipts.dates import is_date_line, purchase_date
 
 _MONEY = r"(-?\d{1,3}(?:,\d{3})+\.\d{2}|-?\d+\.\d{2})"
 _TOTAL = re.compile(
@@ -15,7 +15,6 @@ _TAX = re.compile(
     re.IGNORECASE,
 )
 _SUBTOTAL = re.compile(rf"sub\s*-?\s*total\s*:?\s*\$?\s*{_MONEY}", re.IGNORECASE)
-_DATE = re.compile(r"\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{4})\b")
 _MERCHANT_LABEL = re.compile(r"(?:merchant|store)(?: name)?\s*:\s*(.*)", re.IGNORECASE)
 _ITEM_HEADER = re.compile(
     r"^(?:items?|qty|quantity|description)"
@@ -48,17 +47,6 @@ def _cents(amount: str) -> int:
     return int(amount.replace(",", "").replace(".", ""))
 
 
-def _printed_date(text: str) -> str | None:
-    for match in _DATE.finditer(text):
-        value = match.group()
-        fmt = "%m/%d/%Y" if "/" in value else "%Y-%m-%d"
-        try:
-            return datetime.strptime(value, fmt).date().isoformat()
-        except ValueError:
-            continue
-    return None
-
-
 def _unambiguous(values: set[int]) -> int | None:
     return next(iter(values)) if len(values) == 1 else None
 
@@ -71,7 +59,7 @@ def _printed_merchant(lines: list[str]) -> str | None:
         line = line.strip(" *|=")
         labeled = _MERCHANT_LABEL.fullmatch(line)
         name = labeled.group(1) if labeled else line
-        if _DATE.search(line):
+        if is_date_line(line):
             above_date = False
             continue
         if not labeled:
@@ -116,7 +104,7 @@ def parse_receipt(text: str) -> dict[str, str | int | None]:
 
     return {
         "merchant": _printed_merchant(lines),
-        "date": _printed_date(text),
+        "date": purchase_date(lines),
         "subtotal_cents": _unambiguous(subtotals),
         "total_cents": _unambiguous(totals or balances),
         "tax_cents": _unambiguous(taxes),
