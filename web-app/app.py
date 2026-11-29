@@ -3,9 +3,11 @@ from flask import Flask
 import gridfs
 from pymongo import MongoClient
 
-from pages import pages 
+from pages import pages
 
 def create_app(test_config=None, mongo_client=None):
+    ''' Build and configure flask application and mongodb mock client for testing '''
+    
     app = Flask(__name__)
 
 
