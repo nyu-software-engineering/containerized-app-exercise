@@ -1,3 +1,5 @@
+"""Tests for the Simon Says gesture game logic."""
+
 from game_logic import Game, Round
 
 
@@ -8,6 +10,7 @@ def set_instruction(r, simon_says, gesture):
 
 
 def test_instruction_text():
+    """Instruction text has the 'Simon says' prefix only when simon_says is set."""
     r = Round()
     for _ in range(50):
         text = r.instruction()
@@ -15,6 +18,7 @@ def test_instruction_text():
 
 
 def test_simon_says_scoring():
+    """With 'Simon says', the matching gesture scores and a wrong one ends the round."""
     r = Round()
     set_instruction(r, True, "shaka")
     assert r.score_gesture("shaka")
@@ -24,6 +28,7 @@ def test_simon_says_scoring():
 
 
 def test_no_simon_scoring():
+    """Without 'Simon says', a different gesture scores and copying it ends the round."""
     r = Round()
     set_instruction(r, False, "shaka")
     assert r.score_gesture("fist")
@@ -33,6 +38,7 @@ def test_no_simon_scoring():
 
 
 def test_instruction_cannot_be_scored_twice():
+    """Scoring the same instruction a second time raises RuntimeError."""
     r = Round()
     set_instruction(r, True, "shaka")
     r.score_gesture("shaka")
@@ -44,6 +50,7 @@ def test_instruction_cannot_be_scored_twice():
 
 
 def test_requires_round_and_instruction():
+    """Scoring asks for a round first, then for an instruction."""
     g = Game()
     assert g.score_gesture("fist") == "Please start a round."
     g.start_round()
@@ -51,6 +58,7 @@ def test_requires_round_and_instruction():
 
 
 def test_best_score_and_game_end():
+    """The game keeps the highest round score and ends when rounds run out."""
     g = Game(2)
     for streak in [2, 1]:
         assert g.start_round() == "Round started."
