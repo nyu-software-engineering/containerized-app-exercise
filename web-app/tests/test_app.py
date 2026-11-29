@@ -1,0 +1,32 @@
+"""Check the receipt page and its JavaScript through pytest-flask."""
+
+import pytest
+from flask import url_for
+
+from app import app as receipt_app
+
+
+@pytest.fixture(name="app")
+def app_fixture(monkeypatch):
+    """Enable testing and restore the original configuration after each test."""
+    monkeypatch.setitem(receipt_app.config, "TESTING", True)
+    return receipt_app
+
+
+def test_receipt_page(client):
+    """The page must render the image picker, review form, and script URL."""
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.mimetype == "text/html"
+    html = response.get_data(as_text=True)
+    assert 'id="receipt-file"' in html
+    assert 'id="receipt-review"' in html
+    assert url_for("static", filename="upload.js") in html
+
+
+def test_upload_script(client):
+    """The JavaScript needed by the receipt page must be served successfully."""
+    response = client.get(url_for("static", filename="upload.js"))
+    assert response.status_code == 200
+    assert response.mimetype in {"application/javascript", "text/javascript"}
+    assert response.data.strip()
