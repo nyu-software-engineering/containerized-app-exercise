@@ -6,15 +6,6 @@ from pages import pages
 WEB_APP_DIR = Path(__file__).resolve().parent.parent
 VALID_ID = "6650a1f2c3d4e5f6a7b8c9d0"
 
-
-@pytest.fixture
-def app():
-    flask_app = Flask(__name__, root_path=str(WEB_APP_DIR))
-    flask_app.config["TESTING"] = True
-    flask_app.register_blueprint(pages)
-    return flask_app
-
-
 def test_dashboard_renders(client):
     response = client.get("/")
     assert response.status_code == 200
