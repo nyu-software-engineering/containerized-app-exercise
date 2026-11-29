@@ -1,8 +1,16 @@
 import random
 
 GESTURES = [
-    "open_palm", "fist", "thumbs_up", "peace_sign", "pointing",
-    "finger_gun", "rock_horns", "three_fingers", "shaka", "pinky_up",
+    "open_palm",
+    "fist",
+    "thumbs_up",
+    "peace_sign",
+    "pointing",
+    "finger_gun",
+    "rock_horns",
+    "three_fingers",
+    "shaka",
+    "pinky_up",
 ]
 
 
@@ -28,7 +36,7 @@ class Round:
             self.score += 1
         else:
             self.in_progress = False
-        self.gesture = None   
+        self.gesture = None
         return correct
 
 
@@ -62,5 +70,7 @@ class Game:
         score = self.cr.score
         self.best_score = max(self.best_score, score)
         self.cr = None
-        return (f"This round is over. Your score was {score} "
-                f"and your best score is {self.best_score}.")
+        return (
+            f"This round is over. Your score was {score} "
+            f"and your best score is {self.best_score}."
+        )
