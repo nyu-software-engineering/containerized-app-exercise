@@ -1,4 +1,4 @@
-![Lint-free](https://github.com/nyu-software-engineering/containerized-app-exercise/actions/workflows/lint.yml/badge.svg)
+[![ml client ci](https://github.com/software-students-fall2026/containerized-app-exercise-pythonists/actions/workflows/ml-client.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/containerized-app-exercise-pythonists/actions/workflows/ml-client.yml)
 
 # Containerized App Exercise
 
