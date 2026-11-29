@@ -11,6 +11,7 @@ app.config.update(
     OCR_URL=os.environ.get("OCR_URL", "http://127.0.0.1:8001/ocr"),
 )
 
+
 @app.get("/")
 def upload_receipt():
     """Render the receipt upload and preview page."""
@@ -42,15 +43,14 @@ def scan_receipt():
             allow_redirects=False,
         ) as response:
             payload = response.json()
+            if not isinstance(payload, dict):
+                raise ValueError("Expected a JSON object")
             status = response.status_code
     except requests.exceptions.Timeout:
         return jsonify(error="Scanning timed out. Please try again."), 504
     except ValueError:
-        return jsonify(error="The OCR service returned invalid JSON."), 502
+        return jsonify(error="The OCR service returned an invalid response."), 502
     except requests.exceptions.RequestException:
         return jsonify(error="The OCR service is unavailable."), 503
-
-    if not isinstance(payload, dict):
-        return jsonify(error="The OCR service returned an invalid result."), 502
 
     return jsonify(payload), status
