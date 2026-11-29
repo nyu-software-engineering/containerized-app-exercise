@@ -7,6 +7,7 @@ from flask import Flask, jsonify, render_template, request
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
+from receipt_api import api
 from receipt_model import valid_date
 
 
@@ -33,8 +34,6 @@ def monthly_spending_rows(receipts):
         rows.append({"month": month, "amount": f"{dollars}.{cents:02d}"})
 
     return rows
-
-from receipt_api import api
 
 
 def create_app(config=None, collection=None):
