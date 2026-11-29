@@ -69,6 +69,11 @@ def create_app(config=None, collection=None):
 
         return jsonify(payload), status
 
+    @application.get("/dashboard")
+    def expense_dashboard():
+        """Render the expense dashboard."""
+        return render_template("dashboard.html")
+
     return application
 
 
