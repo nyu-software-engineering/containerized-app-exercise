@@ -32,3 +32,24 @@ After editing Pipfile, regenerate and commit Pipfile.lock with Python 3.10:
 
 For Docker build, sample scan, custom-image mounts, and containerized test
 commands, see ../README.md. The Docker test target uses Pipenv 2024.4.1.
+
+OCR HTTP service
+
+From this directory, start the service with Python and Tesseract installed:
+
+    python -m receipts.api
+
+Or start it from the existing receipt-ocr Docker image:
+
+    docker run --rm -p 127.0.0.1:8001:8001 --entrypoint python receipt-ocr -m receipts.api --host 0.0.0.0
+
+POST a single image as the raw request body with Content-Length and the matching
+Content-Type (image/png or image/jpeg). The upload limit is 5,000,000 bytes.
+
+    curl -H 'Content-Type: image/png' --data-binary @tests/fixtures/corner-deli.png http://127.0.0.1:8001/ocr
+
+Success returns HTTP 200 and the same JSON fields as the CLI. Unknown fields
+are null and money is in cents. The service discards the upload after scanning.
+Errors return a JSON object with an error string. A 413 means the file is too
+large, 415 means unsupported media, and 422 means the image could not be read.
+Engine unavailability returns 503 and an OCR timeout returns 504.
