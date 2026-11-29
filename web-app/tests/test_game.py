@@ -1,4 +1,4 @@
-from simon import Game, Round
+from game_logic import Game, Round
 
 
 def set_instruction(r, simon_says, gesture):
