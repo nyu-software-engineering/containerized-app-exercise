@@ -8,7 +8,31 @@
 <body>
   <main>
     <h1>Expense Dashboard</h1>
-    <p><a href="/">Back to receipt upload</a></p>
+    <p><a href="{{ url_for('upload_receipt') }}">Back to receipt upload</a></p>
+
+    <h2>Monthly spending</h2>
+    {% if load_error %}
+      <p role="alert">{{ load_error }}</p>
+    {% elif monthly_totals %}
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Total spent</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in monthly_totals %}
+            <tr>
+              <td>{{ row.month }}</td>
+              <td>${{ row.amount }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>No saved receipts yet.</p>
+    {% endif %}
   </main>
 </body>
 </html>

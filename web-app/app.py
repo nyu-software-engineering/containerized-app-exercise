@@ -1,9 +1,38 @@
-"""Receipt upload, OCR forwarding, and MongoDB configuration."""
+"""Receipt upload, OCR forwarding, and expense dashboard."""
 
 import os
+
 import requests
 from flask import Flask, jsonify, render_template, request
 from pymongo import MongoClient
+from pymongo.errors import PyMongoError
+
+from receipt_model import valid_date
+
+
+def monthly_spending_rows(receipts):
+    """Turn receipt amounts into monthly totals for the dashboard."""
+    totals = {}
+
+    for receipt in receipts:
+        amount = receipt.get("total_cents")
+        if not isinstance(amount, int) or isinstance(amount, bool) or amount < 0:
+            continue
+
+        try:
+            receipt_date = valid_date(receipt.get("date"))
+        except ValueError:
+            continue
+
+        month = receipt_date[:7]
+        totals[month] = totals.get(month, 0) + amount
+
+    rows = []
+    for month, total_cents in sorted(totals.items()):
+        dollars, cents = divmod(total_cents, 100)
+        rows.append({"month": month, "amount": f"{dollars}.{cents:02d}"})
+
+    return rows
 
 
 def create_app(config=None, collection=None):
@@ -71,8 +100,22 @@ def create_app(config=None, collection=None):
 
     @application.get("/dashboard")
     def expense_dashboard():
-        """Render the expense dashboard."""
-        return render_template("dashboard.html")
+        """Render the monthly spending summary."""
+        try:
+            receipts = application.extensions["receipts"].find(
+                {}, {"_id": 0, "date": 1, "total_cents": 1}
+            )
+            rows = monthly_spending_rows(receipts)
+        except PyMongoError:
+            return (
+                render_template(
+                    "dashboard.html",
+                    load_error="Could not load receipts. Please try again.",
+                ),
+                503,
+            )
+
+        return render_template("dashboard.html", monthly_totals=rows)
 
     return application
 
