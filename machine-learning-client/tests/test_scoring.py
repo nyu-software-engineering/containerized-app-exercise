@@ -63,3 +63,28 @@ def test_score_reaches_both_limits():
     """The combined score can be as low as 0 and as high as 100."""
     assert scoring.compute_score({}, negative_space=1.0) == 0
     assert scoring.compute_score({"cup": 10}, negative_space=0.0) == 100
+
+
+@pytest.mark.parametrize(
+    "score, tier",
+    [
+        (0, "Monk"),
+        (14, "Monk"),
+        (15, "Monk"),
+        (16, "Tidy"),
+        (34, "Tidy"),
+        (35, "Tidy"),
+        (36, "Lived-in"),
+        (59, "Lived-in"),
+        (60, "Lived-in"),
+        (61, "Chaos"),
+        (79, "Chaos"),
+        (80, "Chaos"),
+        (81, "Crime Scene"),
+        (99, "Crime Scene"),
+        (100, "Crime Scene"),
+    ],
+)
+def test_tier_cutoffs(score, tier):
+    """Scores on and around each cutoff get the right tier."""
+    assert scoring.get_tier(score) == tier

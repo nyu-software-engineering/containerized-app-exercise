@@ -30,6 +30,16 @@ MAX_SCORE = 100
 OBJECT_SHARE = 0.6
 CLUTTER_SHARE = 0.4
 
+# PLACEHOLDER: proposed tier cutoffs, pending team confirmation
+# each tier is listed with its highest score, from cleanest to messiest
+TIER_THRESHOLDS = [
+    ("Monk", 15),
+    ("Tidy", 35),
+    ("Lived-in", 60),
+    ("Chaos", 80),
+    ("Crime Scene", 100),
+]
+
 
 def compute_score(counts, negative_space=None):
     """Return a messiness score from 0 to 100, where higher is messier.
@@ -43,3 +53,11 @@ def compute_score(counts, negative_space=None):
 
     clutter = (1 - negative_space) * MAX_SCORE
     return round(OBJECT_SHARE * object_points + CLUTTER_SHARE * clutter)
+
+
+def get_tier(score):
+    """Return the tier name for a score from 0 to 100.
+
+    A score on a cutoff stays in the lower tier.
+    """
+    return next(name for name, highest in TIER_THRESHOLDS if score <= highest)
