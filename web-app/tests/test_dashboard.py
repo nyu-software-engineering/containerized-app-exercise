@@ -1,4 +1,4 @@
-"""Test the monthly spending dashboard."""
+"""Test the expense dashboard."""
 
 import re
 from unittest.mock import Mock
@@ -50,3 +50,54 @@ def test_dashboard_when_database_is_unavailable():
 
     assert response.status_code == 503
     assert "Could not load receipts." in response.get_data(as_text=True)
+
+
+def test_dashboard_shows_spending_by_category():
+    """Sum each category and scale the bars to the largest total."""
+    collection = Mock()
+    collection.find.return_value = [
+        {"date": "2026-11-02", "total_cents": 1240, "category": "food"},
+        {"date": "2026-11-17", "total_cents": 760, "category": "transport"},
+        {"date": "2026-12-01", "total_cents": 325, "category": "food"},
+        {"date": "2026-12-05", "total_cents": 450, "category": "shopping"},
+        {"date": "2026-12-06", "total_cents": 200},
+    ]
+    client = create_app({"TESTING": True}, collection=collection).test_client()
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "Spending by category" in html
+
+    labels = re.findall(r"<span>([^<]+)</span>\s*<span>([^<]+)</span>", html)
+    assert labels == [
+        ("Food", "$15.65"),
+        ("Transport", "$7.60"),
+        ("Shopping", "$4.50"),
+        ("Other", "$2.00"),
+    ]
+
+    bars = re.findall(r'<meter min="0" max="(\d+)" value="(\d+)"', html)
+    assert bars == [
+        ("1565", "1565"),
+        ("1565", "760"),
+        ("1565", "450"),
+        ("1565", "200"),
+    ]
+
+
+def test_dashboard_shows_zero_spending():
+    """Keep zero-dollar receipts visible with a valid chart scale."""
+    collection = Mock()
+    collection.find.return_value = [
+        {"date": "2026-11-02", "total_cents": 0, "category": "food"},
+    ]
+    client = create_app({"TESTING": True}, collection=collection).test_client()
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "<span>$0.00</span>" in html
+    assert '<meter min="0" max="1" value="0"' in html
