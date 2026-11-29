@@ -6,6 +6,7 @@ name = "pypi"
 [packages]
 flask = "*"
 pymongo = "*"
+gunicorn = "*"
 
 [dev-packages]
 pytest = "*"
@@ -13,3 +14,4 @@ pytest-flask = "*"
 pytest-cov = "*"
 black = "*"
 pylint = "*"
+mongomock = "*"
