@@ -1,5 +1,7 @@
 """Check the receipt page and its JavaScript through pytest-flask."""
 
+from unittest.mock import Mock
+
 import pytest
 from flask import url_for
 
@@ -32,9 +34,14 @@ def test_upload_script(client):
     assert response.data.strip()
 
 
-def test_dashboard_page(client):
-    """Keep the existing dashboard reachable after adding receipt APIs."""
+def test_dashboard_page(client, monkeypatch):
+    """Keep the dashboard reachable with an empty receipt collection."""
+    collection = Mock()
+    collection.find.return_value = []
+    monkeypatch.setitem(receipt_app.extensions, "receipts", collection)
+
     response = client.get("/dashboard")
+
     assert response.status_code == 200
     assert response.mimetype == "text/html"
     assert b"Expense Dashboard" in response.data

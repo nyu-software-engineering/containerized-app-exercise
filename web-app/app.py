@@ -7,12 +7,20 @@ from flask import Flask, jsonify, render_template, request
 from pymongo import MongoClient
 from pymongo.errors import PyMongoError
 
-from receipt_model import valid_date
+from receipt_api import api
+from receipt_model import CATEGORIES, valid_date
 
 
-def monthly_spending_rows(receipts):
-    """Turn receipt amounts into monthly totals for the dashboard."""
-    totals = {}
+def format_dollars(total_cents):
+    """Format an integer-cent amount for display."""
+    dollars, cents = divmod(total_cents, 100)
+    return f"{dollars}.{cents:02d}"
+
+
+def spending_summary_rows(receipts):
+    """Build monthly and category totals from saved receipts."""
+    monthly_totals = {}
+    category_totals = {}
 
     for receipt in receipts:
         amount = receipt.get("total_cents")
@@ -25,16 +33,29 @@ def monthly_spending_rows(receipts):
             continue
 
         month = receipt_date[:7]
-        totals[month] = totals.get(month, 0) + amount
+        monthly_totals[month] = monthly_totals.get(month, 0) + amount
 
-    rows = []
-    for month, total_cents in sorted(totals.items()):
-        dollars, cents = divmod(total_cents, 100)
-        rows.append({"month": month, "amount": f"{dollars}.{cents:02d}"})
+        category = receipt.get("category")
+        if not isinstance(category, str) or category not in CATEGORIES:
+            category = "other"
+        category_totals[category] = category_totals.get(category, 0) + amount
 
-    return rows
+    monthly_rows = [
+        {"month": month, "amount": format_dollars(amount)}
+        for month, amount in sorted(monthly_totals.items())
+    ]
+    category_rows = [
+        {
+            "label": category.title(),
+            "amount": format_dollars(amount),
+            "total_cents": amount,
+        }
+        for category, amount in sorted(
+            category_totals.items(), key=lambda entry: (-entry[1], entry[0])
+        )
+    ]
 
-from receipt_api import api
+    return monthly_rows, category_rows
 
 
 def create_app(config=None, collection=None):
@@ -103,12 +124,12 @@ def create_app(config=None, collection=None):
 
     @application.get("/dashboard")
     def expense_dashboard():
-        """Render the monthly spending summary."""
+        """Render monthly spending and spending by category."""
         try:
             receipts = application.extensions["receipts"].find(
-                {}, {"_id": 0, "date": 1, "total_cents": 1}
+                {}, {"_id": 0, "date": 1, "total_cents": 1, "category": 1}
             )
-            rows = monthly_spending_rows(receipts)
+            monthly_rows, category_rows = spending_summary_rows(receipts)
         except PyMongoError:
             return (
                 render_template(
@@ -118,7 +139,11 @@ def create_app(config=None, collection=None):
                 503,
             )
 
-        return render_template("dashboard.html", monthly_totals=rows)
+        return render_template(
+            "dashboard.html",
+            monthly_totals=monthly_rows,
+            category_totals=category_rows,
+        )
 
     return application
 
