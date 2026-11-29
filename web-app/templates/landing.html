@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>TACTILE.</title>
+
+        <link rel="stylesheet" href="{{ url_for('static', filename='landing.css')}}">
+    </head>
+    <body>
+        <div class="landing-page">
+            <header class="landing-header">
+                <a href="{{url_for('index')}}" class="landing-logo">TACTILE.</a>
+                <a href="{{url_for('login')}}" class="studio-link">STUDIO</a>
+            </header>
+
+            <main class="landing-content">
+                <p class="landing-label">AN EXPERIMENT IN MATERIAL & SOUND</p>
+                <h1>Turn matter<br>into music.</h1>
+
+                <p class="landing-description">
+                    Transform the sounds of everyday materials<br>
+                    into something entirely your own
+                </p>
+                <a href="{{url_for('login')}}" class="enter-button">
+                    ENTER THE STUDIO ->
+                </a>
+            </main>
+            <div class="landing-art">
+                <img src="{{url_for('static', filename='chrome.png')}}"
+                    class="chrome-wave" alt="">
+                <img src="{{url_for('static', filename='green_and_yellow.png')}}"
+                    class="color-wave" alt="">
+            </div>
+        </div>
+    </body>
+</html>

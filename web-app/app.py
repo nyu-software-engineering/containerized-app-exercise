@@ -58,8 +58,8 @@ def load_user(user_id):
 
 @app.route("/")
 def index():
-    """Send visitors to the login page."""
-    return redirect(url_for("login"))
+    """Show the landing page."""
+    return render_template("landing.html")
 
 
 @app.route("/login", methods=["GET", "POST"])
