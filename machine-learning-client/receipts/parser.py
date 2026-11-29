@@ -23,6 +23,13 @@ _ITEM_HEADER = re.compile(
     re.IGNORECASE,
 )
 _PRICE = re.compile(r"\b\d+[.,]\d{2}\b")
+# A bare leading decimal can be part of a name such as "5.11 Tactical".
+_DECIMAL_NAME_PREFIX = re.compile(r"^\d+\.\d{2}\s+(?=[^\W\d_])")
+_ADDRESS_UNIT = re.compile(
+    r"(?:suite|ste|apartment|apt|unit|floor|fl|room|rm|building|bldg)\.?"
+    r"\s*#?\s*(?:[A-Z]|[A-Z]?\d[\w-]*)[.,]?",
+    re.IGNORECASE,
+)
 _HEADER_NOISE = re.compile(
     r"^(?:(?:sales |payment |purchase )?receipt|(?:tax )?invoice"
     r"|(?:merchant|customer|cardholder) copy|welcome(?: to)?)\s*[!:.]*$"
@@ -67,8 +74,15 @@ def _printed_merchant(lines: list[str]) -> str | None:
         if _DATE.search(line):
             above_date = False
             continue
-        if not labeled and (_ITEM_HEADER.match(line) or _PRICE.search(line)):
-            break
+        if not labeled:
+            if _ADDRESS_UNIT.fullmatch(line):
+                continue
+            # A second amount or a currency-marked price still starts the items.
+            prefix = _DECIMAL_NAME_PREFIX.match(line)
+            if _ITEM_HEADER.match(line) or _PRICE.search(
+                line, prefix.end() if prefix else 0
+            ):
+                break
         if not any(char.isalpha() for char in name) or _HEADER_NOISE.search(name):
             continue
         if labeled:
