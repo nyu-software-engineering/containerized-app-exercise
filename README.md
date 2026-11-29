@@ -1,4 +1,5 @@
 [![ML client CI](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/ml-client-ci.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/ml-client-ci.yml)
+[![Web app CI](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/web-app-ci.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/web-app-ci.yml)
 [![Lint-free](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/lint.yml/badge.svg?branch=main)](https://github.com/software-students-fall2026/containerized-app-exercise-Faker_VS_Bin/actions/workflows/lint.yml)
 
 # Receipt Scanner & Expense Tracker
@@ -131,7 +132,9 @@ branches, and manual dispatches. It builds the test image, runs pytest with the
 80% coverage threshold, builds the runtime image, and checks both a successful
 sample scan and rejection of an invalid image. It does not publish images.
 
+`Web app CI` runs for pull requests targeting `main`/`master` and pushes to those
+branches. It builds the Web test image, runs pytest with the existing 80% server
+coverage requirement, and builds the Web runtime image.
+
 The separate `lint-free` workflow checks Black and Pylint for each subsystem
-that contains Python files. The ML badge will report a result after the new
-workflow first runs on `main`. A web-app build/test workflow and its badge will
-be added when that subsystem is implemented.
+that contains Python files.
