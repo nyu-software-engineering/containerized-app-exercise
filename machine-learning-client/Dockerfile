@@ -9,7 +9,7 @@ RUN apt-get update \
 
 WORKDIR /app
 
-FROM base AS test
+FROM base AS dependencies
 
 ENV PIPENV_VENV_IN_PROJECT=1 \
     PATH="/app/.venv/bin:${PATH}"
@@ -17,7 +17,11 @@ ENV PIPENV_VENV_IN_PROJECT=1 \
 COPY Pipfile Pipfile.lock ./
 RUN python -m pip install --no-cache-dir pipenv==2024.4.1 \
     && pipenv verify \
-    && pipenv sync --dev
+    && pipenv sync
+
+FROM dependencies AS test
+
+RUN pipenv sync --dev
 
 COPY pyproject.toml ./
 COPY receipts/ ./receipts/
@@ -27,8 +31,8 @@ CMD ["python", "-m", "pytest"]
 
 FROM base AS runtime
 
-# The current OCR client uses only the standard library and the Tesseract binary.
-# Keep test tools and Pipenv out of the runtime image.
+ENV PATH="/app/.venv/bin:${PATH}"
+COPY --from=dependencies /app/.venv /app/.venv
 COPY receipts/ ./receipts/
 COPY tests/fixtures/corner-deli.png ./samples/corner-deli.png
 
