@@ -18,7 +18,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY --from=dependencies /app/.venv /app/.venv
-COPY app.py ./
+COPY app.py receipt_model.py ./
 COPY templates/ ./templates/
 COPY static/ ./static/
 
@@ -29,3 +29,4 @@ EXPOSE 5000
 STOPSIGNAL SIGINT
 
 CMD ["python", "-m", "flask", "--app", "app", "--no-debug", "run", "--host", "0.0.0.0", "--port", "5000"]
+
