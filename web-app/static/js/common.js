@@ -1,4 +1,4 @@
-const USE_MOCKS = true;
+const USE_MOCKS = false;
 const MOCK_SESSION_ID = "6650a1f2c3d4e5f6a7b8c9d0";
 
 async function getJSON(url) {
