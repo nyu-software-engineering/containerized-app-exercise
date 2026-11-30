@@ -404,3 +404,81 @@ def test_finished_round_is_stored(mock_post, client, active_game, mongo):
     assert game["best_score"] == 1
     assert game["finished"] is False
     assert client.post("/api/game/start").get_json()["high_score"] == 1
+
+
+def test_dashboard_page(client):
+    """Check that the dashboard page loads."""
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+    assert b"Game Dashboard" in response.data
+
+
+def test_empty_game_history(client):
+    """Check that an empty database returns no games."""
+    response = client.get("/api/history")
+
+    assert response.status_code == 200
+    assert response.get_json()["games"] == []
+
+
+def test_game_history(client):
+    """Check that stored games appear in the history."""
+    client.post("/api/game/start", json={"player": "Sam"})
+
+    response = client.get("/api/history")
+    data = response.get_json()
+
+    assert response.status_code == 200
+    assert len(data["games"]) == 1
+    assert data["games"][0]["player"] == "Sam"
+    assert data["games"][0]["best_score"] == 0
+    assert "_id" not in data["games"][0]
+
+
+def test_empty_statistics(client):
+    """Check statistics when no games have been played."""
+    response = client.get("/api/statistics")
+    data = response.get_json()
+
+    assert response.status_code == 200
+    assert data["games_played"] == 0
+    assert data["games_completed"] == 0
+    assert data["high_score"] == 0
+    assert data["total_attempts"] == 0
+    assert data["accuracy"] == 0
+    assert data["gestures_analyzed"] == 0
+
+
+def test_statistics_with_games(client, mongo):
+    """Check that the statistics API returns stored data."""
+    client.post("/api/game/start", json={"player": "Sam"})
+
+    mongo.attempts.insert_many(
+        [
+            {"correct": True},
+            {"correct": True},
+            {"correct": True},
+            {"correct": False},
+            {"correct": None},
+        ]
+    )
+
+    mongo.recognitions.insert_many(
+        [
+            {"gesture": "fist"},
+            {"gesture": "peace_sign"},
+        ]
+    )
+
+    response = client.get("/api/statistics")
+    data = response.get_json()
+
+    assert response.status_code == 200
+    assert data["games_played"] == 1
+    assert data["correct_attempts"] == 3
+    assert data["incorrect_attempts"] == 1
+    assert data["inconclusive_attempts"] == 1
+    assert data["total_attempts"] == 5
+    assert data["accuracy"] == 75.0
+    assert data["gestures_analyzed"] == 2
