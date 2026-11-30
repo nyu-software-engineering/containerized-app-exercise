@@ -5,11 +5,31 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>{% block title %}Tactile{% endblock %}</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='add_sound.css') }}">
     </head>
 
-    <body>
-        <a href="{{ url_for('home') }}">Back to home</a>
-        <form id="add-sound-form" action="{{ url_for('add_sound') }}" method="POST" enctype="multipart/form-data" data-home-url="{{ url_for('home') }}">
+    <body class="studio-page">
+        <main class="studio-container capture-container">
+        <header class="capture-header">
+            <a class="capture-logo" href="{{ url_for('home') }}">
+                TACTILE.
+            </a>
+
+            <a class="capture-nav" href="{{ url_for('home') }}">
+                BACK TO STUDIO
+            </a>
+        </header>
+
+        <h1>Capture<br>the material.</h1>
+        <p class="studio-description">
+            Upload an audio file or record a sound from your environment.
+        </p>
+        
+        <div class="capture-layout">
+            <div class="capture-content">
+
+        <form class="studio-panel" id="add-sound-form" action="{{ url_for('add_sound') }}" method="POST" enctype="multipart/form-data" data-home-url="{{ url_for('home') }}">
+            <h2>Shape your sound</h2>
             <label for="name">Audio File Name:</label>
             <input type="text" id="name" name="name" required>
 
@@ -39,10 +59,21 @@
             <button type="submit">Add Sound</button>
         </form>
 
-        <div class="record-box">
+        <section class="studio-panel">
+            <h2>Record your sound</h2>
+            <p class="studio-description">
+                Capture a sound from your surroundings.
+            </p>
+            <div class="record-box">
             <button id="record-start" type="button">Record</button>
             <button id="record-stop" type="button">Stop</button>
         </div>
+        </section>
+            </div>
+
+            <div class="capture-art"></div>
+        </div>
+        </main>
 
         <script src="{{url_for('static', filename='record.js')}}"></script>
     </body>

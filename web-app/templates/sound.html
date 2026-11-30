@@ -2,10 +2,18 @@
 
 {% block title %}{{ sound.name }} · Tactile{% endblock %}
 
-{% block content %}
-<a href="{{ url_for('home') }}">&larr; Back to home</a>
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='sound.css') }}">
+{% endblock %}
 
-<article class="sound-card">
+{% block body_class %}studio-page{% endblock %}
+
+{% block content %}
+
+<a class="studio-back" href="{{ url_for('home') }}">&larr; BACK TO STUDIO</a>
+
+<article class="sound-detail-layout">
+    <section class="sound-info">
     <h1>{{ sound.name }}</h1>
     <p class="subtitle">{{ sound.material }}</p>
     <p>Instrument: {{ sound.instrument or "not selected" }}</p>
@@ -45,6 +53,10 @@
 
     <a href="{{ url_for('edit_sound', sound_id=sound._id) }}">Edit Sound</a>
 
+    </section>
+
+    <section class="sound-preview">
+
     <h2>Audio Preview</h2>
     <audio id="audio-player"
            src="{{ url_for('play_audio', sound_id=sound._id) }}"
@@ -82,7 +94,8 @@
         <button type="submit">Apply Genre</button>
     </form>
 
-    <form action="{{ url_for('delete', sound_id=sound._id) }}" method="POST">
+    </section>
+    <form class="sound-delete" action="{{ url_for('delete', sound_id=sound._id) }}" method="POST">
         <button type="submit">Delete</button>
     </form>
 

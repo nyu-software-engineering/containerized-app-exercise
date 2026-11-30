@@ -2,19 +2,25 @@
 
 {% block title %}Edit Sound · Tactile{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='edit_sound.css') }}">
+{% endblock %}
+
 {% block content %}
-<a href="{{ url_for('sound_detail', sound_id=sound._id) }}">
-    &larr; Back to sound
+<a class="studio-back" href="{{ url_for('sound_detail', sound_id=sound._id) }}">
+    &larr; BACK TO SOUND
 </a>
 
-<article class="sound-card">
+<article class="edit-sound">
     <h1>Edit Sound</h1>
 
     {% if error %}
         <p class="error">{{ error }}</p>
     {% endif %}
 
-    <form method="POST">
+    <form method="POST" class="edit-layout">
+        <section class="edit-info">
+            <h2>Sound Details</h2>
         <label for="name">Sound Name</label>
         <input type="text" id="name" name="name"
                value="{{ sound.name }}" required>
@@ -39,7 +45,10 @@
             <option value="experimental" {% if sound.get('genre', 'ambient') == 'experimental' %}selected{% endif %}>Experimental</option>
         </select>
 
-        <h2>Customize Instrument</h2>
+        </section>
+
+        <section class="edit-customization">
+            <h2>Customize Instrument</h2>
 
         <h3>Audio Preview</h3>
         <audio id="audio-player"
@@ -77,10 +86,14 @@
             </button>
         </div>
 
-        <button type="submit">Save Changes</button>
-        <a href="{{ url_for('sound_detail', sound_id=sound._id) }}">
-            Cancel
-        </a>
+        </section>
+
+        <div class="edit-actions">
+            <button type="submit">Save Changes</button>
+            <a href="{{ url_for('sound_detail', sound_id=sound._id) }}">
+                Cancel
+            </a>
+        </div>
 
     </form>
 </article>

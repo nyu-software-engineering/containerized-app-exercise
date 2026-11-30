@@ -1,0 +1,171 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: #f4f1e8;
+    color: #191919;
+    font-family: Arial, sans-serif;
+}
+
+.navbar {
+    background-color: #f4f1e8;
+    padding: 24px 6%;
+    border-bottom: 1px solid #d6d3c8;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.navbar a {
+    color: #191919;
+    text-decoration: none;
+}
+
+.navbar .brand {
+    font-size: 24px;
+    font-weight: bold;
+    letter-spacing: -1px;
+}
+
+.navbar form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.navbar input {
+    padding: 13px 15px;
+    background-color: #faf8f2;
+    border: 1px solid #d6d3c8;
+    border-radius: 30px;
+    font-size: 15px;
+}
+
+.page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 6% 60px;
+}
+
+.studio-back {
+    display: inline-block;
+    color: #191919;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    text-decoration: none;
+    margin-bottom: 24px;
+}
+
+.sound-detail-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+}
+
+.sound-info {
+    padding: 24px 0;
+}
+
+.sound-info h1 {
+    font-size: clamp(36px, 5vw, 52px);
+    font-weight: 500;
+    letter-spacing: -2px;
+    margin: 16px 0;
+}
+
+.sound-info .subtitle {
+    color: #68685f;
+    font-size: 18px;
+}
+
+.sound-info p {
+    line-height: 1.6;
+}
+
+h2 {
+    font-size: 22px;
+    font-weight: 500;
+}
+
+button,
+.sound-info a {
+    display: inline-block;
+    padding: 14px 26px;
+    background-color: #596442;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+button:hover,
+.sound-info a:hover {
+    background-color: #454f32;
+}
+
+.sound-info a {
+    margin-top: 20px;
+}
+
+.sound-preview {
+    background-color: #e5dfd1;
+    padding: 32px;
+    border: 1px solid #d6d3c8;
+    border-radius: 4px;
+}
+
+.sound-preview h2 {
+    margin-bottom: 20px;
+}
+
+.sound-preview label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.sound-preview select {
+    width: 100%;
+    padding: 13px 15px;
+    margin-bottom: 20px;
+    border: 1px solid #d6d3c8;
+    border-radius: 10px;
+    background-color: #f4f1e8;
+    font-size: 15px;
+}
+
+.sound-preview audio {
+    max-width: 100%;
+}
+
+.sound-delete {
+    grid-column: 1 / -1;
+    border-top: 1px solid #d6d3c8;
+    padding-top: 24px;
+}
+
+.sound-delete button {
+    background-color: transparent;
+    color: #9a4840;
+    border: 1px solid #9a4840;
+}
+
+.sound-delete button:hover {
+    background-color: #9a4840;
+    color: white;
+}
+
+@media (max-width: 768px) {
+    .sound-detail-layout {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
