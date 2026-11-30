@@ -170,6 +170,79 @@ class TestEyePoints:
         assert detector.eye_points(landmarks, (1, 0), 10, 10)[0] == (10.0, 10.0)
 
 
+class TestPrepareImage:
+    """prepare_image() makes sure the detector always gets an RGB picture."""
+
+    def test_rgb_picture_is_returned_unchanged(self):
+        """A normal frame is passed through without a copy."""
+        image = plain_frame(8, 6)
+        assert detector.prepare_image(image) is image
+
+    def test_grey_picture_gets_three_channels(self):
+        """Each grey value is repeated for red, green and blue."""
+        grey = np.array([[0, 100], [200, 255]], dtype=np.uint8)
+        result = detector.prepare_image(grey)
+        assert result.shape == (2, 2, 3)
+        assert result[0, 1].tolist() == [100, 100, 100]
+
+    def test_single_channel_picture_gets_three_channels(self):
+        """Shape (height, width, 1) is treated like a grey picture."""
+        grey = np.full((6, 8, 1), 77, dtype=np.uint8)
+        result = detector.prepare_image(grey)
+        assert result.shape == (6, 8, 3)
+        assert result[3, 3].tolist() == [77, 77, 77]
+
+    def test_rgba_picture_loses_its_alpha_channel(self):
+        """Only red, green and blue are kept."""
+        rgba = np.zeros((6, 8, 4), dtype=np.uint8)
+        rgba[:, :, 0] = 10
+        rgba[:, :, 3] = 255
+        result = detector.prepare_image(rgba)
+        assert result.shape == (6, 8, 3)
+        assert result[0, 0].tolist() == [10, 0, 0]
+
+    def test_other_number_types_become_bytes(self):
+        """Values are cut off at 0 and 255 and stored as whole bytes."""
+        image = np.array([[[-5.0, 100.7, 300.0]]])
+        result = detector.prepare_image(image)
+        assert result.dtype == np.uint8
+        assert result[0, 0].tolist() == [0, 100, 255]
+
+    def test_nested_lists_are_accepted(self):
+        """A picture given as plain lists is converted too."""
+        result = detector.prepare_image([[[1, 2, 3], [4, 5, 6]]])
+        assert result.shape == (1, 2, 3)
+        assert result.dtype == np.uint8
+
+    @pytest.mark.parametrize(
+        "not_a_picture",
+        [
+            None,
+            "a string",
+            42,
+            np.zeros((0, 0, 3), dtype=np.uint8),
+            np.zeros((6, 8, 2), dtype=np.uint8),
+            np.zeros((6, 8, 5), dtype=np.uint8),
+            np.zeros((2, 6, 8, 3), dtype=np.uint8),
+            np.zeros(10, dtype=np.uint8),
+        ],
+        ids=[
+            "none",
+            "text",
+            "single number",
+            "empty",
+            "two channels",
+            "five channels",
+            "four dimensions",
+            "one dimension",
+        ],
+    )
+    def test_things_that_are_not_pictures_are_rejected(self, not_a_picture):
+        """Anything that cannot be an image raises ValueError."""
+        with pytest.raises(ValueError):
+            detector.prepare_image(not_a_picture)
+
+
 class TestBrightness:
     """brightness() and is_too_dark() measure how much light a frame has."""
 
@@ -332,6 +405,40 @@ class TestAnalyzeEyes:
         result = detector.analyze_eyes(plain_frame(), finder_returning(face))
         assert result["face_found"] is False
         assert result["reason"] == "no_face"
+
+    @pytest.mark.parametrize("not_a_picture", [None, "a string", np.zeros(10)])
+    def test_bad_image_is_reported_not_raised(self, not_a_picture):
+        """Something that is not a picture gives a result instead of a crash."""
+        result = detector.analyze_eyes(not_a_picture, finder_returning(None))
+        assert result == {
+            "face_found": False,
+            "eyes_open": True,
+            "ear": None,
+            "reason": "bad_image",
+        }
+
+    def test_bad_image_never_reaches_the_finder(self):
+        """MediaPipe is not asked to look at something that is not a picture."""
+        seen = []
+        detector.analyze_eyes(None, seen.append)
+        assert not seen
+
+    def test_grey_frame_is_analyzed(self):
+        """A grey frame is converted and its size still comes out right."""
+        face = face_with_eyes(
+            eye_in_frame(OPEN_EYE, 350, 200), eye_in_frame(OPEN_EYE, 200, 200)
+        )
+        grey = np.full((FRAME_HEIGHT, FRAME_WIDTH), 128, dtype=np.uint8)
+        seen = []
+
+        def finder(picture):
+            seen.append(picture)
+            return face
+
+        result = detector.analyze_eyes(grey, finder)
+
+        assert seen[0].shape == (FRAME_HEIGHT, FRAME_WIDTH, 3)
+        assert result["ear"] == pytest.approx(1 / 3, abs=1e-4)
 
     def test_finder_gets_the_image(self):
         """The picture is handed to the landmark finder unchanged."""
