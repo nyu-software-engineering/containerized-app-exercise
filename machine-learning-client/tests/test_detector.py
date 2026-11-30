@@ -118,9 +118,14 @@ FRAME_WIDTH = 640
 FRAME_HEIGHT = 480
 
 
+def plain_frame(width=FRAME_WIDTH, height=FRAME_HEIGHT, value=128):
+    """Return an RGB picture where every pixel has the same value."""
+    return np.full((height, width, 3), value, dtype=np.uint8)
+
+
 def blank_frame(width=FRAME_WIDTH, height=FRAME_HEIGHT):
     """Return an all-black RGB picture."""
-    return np.zeros((height, width, 3), dtype=np.uint8)
+    return plain_frame(width, height, value=0)
 
 
 def face_with_eyes(left_eye, right_eye, width=FRAME_WIDTH, height=FRAME_HEIGHT):
@@ -165,6 +170,42 @@ class TestEyePoints:
         assert detector.eye_points(landmarks, (1, 0), 10, 10)[0] == (10.0, 10.0)
 
 
+class TestBrightness:
+    """brightness() and is_too_dark() measure how much light a frame has."""
+
+    def test_black_frame_is_zero(self):
+        """An all-black picture has no brightness."""
+        assert detector.brightness(blank_frame()) == 0.0
+
+    def test_white_frame_is_255(self):
+        """An all-white picture is as bright as it gets."""
+        assert detector.brightness(plain_frame(value=255)) == 255.0
+
+    def test_average_of_all_pixels(self):
+        """Half black and half white averages to the middle."""
+        image = blank_frame(4, 2)
+        image[:, :2] = 255
+        assert detector.brightness(image) == pytest.approx(127.5)
+
+    def test_dark_frame_is_too_dark(self):
+        """A frame under the limit is too dark."""
+        assert detector.is_too_dark(plain_frame(value=detector.DARK_BRIGHTNESS - 1))
+
+    def test_frame_on_the_limit_is_not_too_dark(self):
+        """Only a frame below the limit counts as too dark."""
+        assert not detector.is_too_dark(plain_frame(value=detector.DARK_BRIGHTNESS))
+
+    def test_limit_can_be_changed(self):
+        """The same frame is too dark for a stricter limit."""
+        assert detector.is_too_dark(plain_frame(value=100), limit=120)
+
+    def test_one_bright_spot_does_not_light_a_dark_frame(self):
+        """A small light in a black room is still too dark."""
+        image = blank_frame()
+        image[:10, :10] = 255
+        assert detector.is_too_dark(image)
+
+
 class TestAnalyzeEyes:
     """analyze_eyes() is what the ML service calls for every frame."""
 
@@ -174,7 +215,12 @@ class TestAnalyzeEyes:
             eye_in_frame(OPEN_EYE, 350, 200), eye_in_frame(OPEN_EYE, 200, 200)
         )
         result = detector.analyze_eyes(blank_frame(), finder_returning(face))
-        assert result == {"face_found": True, "eyes_open": True, "ear": 0.3333}
+        assert result == {
+            "face_found": True,
+            "eyes_open": True,
+            "ear": 0.3333,
+            "reason": "ok",
+        }
 
     def test_closed_eyes(self):
         """Two closed eyes are reported as a face with closed eyes."""
@@ -182,7 +228,12 @@ class TestAnalyzeEyes:
             eye_in_frame(CLOSED_EYE, 350, 200), eye_in_frame(CLOSED_EYE, 200, 200)
         )
         result = detector.analyze_eyes(blank_frame(), finder_returning(face))
-        assert result == {"face_found": True, "eyes_open": False, "ear": 0.0}
+        assert result == {
+            "face_found": True,
+            "eyes_open": False,
+            "ear": 0.0,
+            "reason": "ok",
+        }
 
     def test_half_open_eyes_count_as_closed(self):
         """A ratio of 1/6 is under the default threshold of 0.2."""
@@ -240,21 +291,47 @@ class TestAnalyzeEyes:
 
     def test_no_face(self):
         """With no face in the frame nothing is counted as a blink."""
+        result = detector.analyze_eyes(plain_frame(), finder_returning(None))
+        assert result == {
+            "face_found": False,
+            "eyes_open": True,
+            "ear": None,
+            "reason": "no_face",
+        }
+
+    def test_no_face_in_a_dark_frame_is_too_dark(self):
+        """A black frame with no face says the problem is the light."""
         result = detector.analyze_eyes(blank_frame(), finder_returning(None))
-        assert result == {"face_found": False, "eyes_open": True, "ear": None}
+        assert result == {
+            "face_found": False,
+            "eyes_open": True,
+            "ear": None,
+            "reason": "too_dark",
+        }
+
+    def test_face_found_in_a_dark_frame_is_still_used(self):
+        """Darkness only matters when the face could not be found."""
+        face = face_with_eyes(
+            eye_in_frame(OPEN_EYE, 350, 200), eye_in_frame(OPEN_EYE, 200, 200)
+        )
+        result = detector.analyze_eyes(blank_frame(), finder_returning(face))
+        assert result["face_found"] is True
+        assert result["reason"] == "ok"
 
     def test_too_few_points_is_no_face(self):
         """A short list of points cannot hold both eyes, so it is not a face."""
         result = detector.analyze_eyes(
-            blank_frame(), finder_returning([(0.5, 0.5)] * 100)
+            plain_frame(), finder_returning([(0.5, 0.5)] * 100)
         )
         assert result["face_found"] is False
+        assert result["reason"] == "no_face"
 
     def test_eye_with_no_width_is_no_face(self):
         """If every point lands on one spot the eye cannot be measured."""
         face = [(0.5, 0.5)] * FACE_POINT_COUNT
-        result = detector.analyze_eyes(blank_frame(), finder_returning(face))
-        assert result == {"face_found": False, "eyes_open": True, "ear": None}
+        result = detector.analyze_eyes(plain_frame(), finder_returning(face))
+        assert result["face_found"] is False
+        assert result["reason"] == "no_face"
 
     def test_finder_gets_the_image(self):
         """The picture is handed to the landmark finder unchanged."""
@@ -454,4 +531,5 @@ class TestServiceUsesDetector:
         ).get_json()
 
         assert reply["face_found"] is False
+        assert reply["eyes_open"] is True
         assert reply["blink_count"] == 0
