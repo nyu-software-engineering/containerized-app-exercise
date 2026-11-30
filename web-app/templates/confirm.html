@@ -6,7 +6,7 @@
   <a class="button secondary" href="{{ url_for('scans.capture') }}">Try another photo</a>
 </div>
 <div class="confirmation">
-  <form id="review-food" method="post" class="panel form-panel">
+  <form method="post" class="panel form-panel">
     {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% include "_food_fields.html" %}
@@ -33,9 +33,7 @@
             <div><time datetime="{{ option.date }}">{{ option.date }}</time><br>
             <span class="muted">{{ 'Production or packaging date' if option.label == 'made' else labels.get(option.label, 'Unspecified') }} · {{ option.raw }}</span></div>
             {% if option in candidates %}
-              <button type="submit" class="secondary small" form="review-food"
-                      name="pick_date" value="{{ loop.index0 }}" formnovalidate
-                      aria-label="Use {{ option.date }}">Use date</button>
+              <button type="button" class="secondary small" data-date="{{ option.date }}" data-label="{{ option.label }}" aria-label="Use {{ option.date }}">Use date</button>
             {% endif %}
           </li>
         {% endfor %}
