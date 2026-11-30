@@ -3,12 +3,77 @@ const icon = document.querySelector("#record-icon");
 const label = document.querySelector("#record-label");
 const statusMessage = document.querySelector("#status");
 const playback = document.querySelector("#playback");
+const analysis = document.querySelector("#analysis");
+const analysisStatus = document.querySelector("#analysis-status");
+const soundBars = document.querySelector("#sound-bars");
+const workerUrl = new URL("yamnet-worker.js", document.currentScript.src);
 
 let recorder;
 let stream;
 let playbackUrl;
 let pageActive = true;
 let pageVersion = 0;
+let analysisWorker;
+let analysisVersion = 0;
+
+function showAnalysisError(error) {
+  if (error) console.error("YAMNet analysis failed", error);
+  analysisStatus.textContent = "Could not analyze this recording.";
+}
+
+function renderSoundBars(results) {
+  analysisStatus.textContent = "Top sounds by average YAMNet confidence";
+  soundBars.replaceChildren(...results.map(({ name, score }) => {
+    const row = document.createElement("label");
+    const percent = score * 100;
+    const bar = document.createElement("meter");
+    bar.max = 100;
+    bar.value = percent;
+    row.append(`${name} — ${percent.toFixed(1)}%`, bar);
+    return row;
+  }));
+}
+
+async function analyzeRecording(blob) {
+  const version = ++analysisVersion;
+  analysis.hidden = false;
+  soundBars.replaceChildren();
+  analysisStatus.textContent = "Analyzing recording…";
+
+  try {
+    const decoder = new OfflineAudioContext(1, 1, 16000);
+    const audio = await decoder.decodeAudioData(await blob.arrayBuffer());
+    if (!pageActive || version !== analysisVersion) return;
+
+    const samples = audio.getChannelData(0);
+    for (let channel = 1; channel < audio.numberOfChannels; channel += 1) {
+      const input = audio.getChannelData(channel);
+      for (let i = 0; i < samples.length; i += 1) samples[i] += input[i];
+    }
+    if (audio.numberOfChannels > 1) {
+      for (let i = 0; i < samples.length; i += 1) samples[i] /= audio.numberOfChannels;
+    }
+
+    if (!analysisWorker) {
+      const worker = new Worker(workerUrl);
+      worker.onmessage = ({ data }) => {
+        if (worker !== analysisWorker || data.version !== analysisVersion) return;
+        if (data.results?.length) renderSoundBars(data.results);
+        else showAnalysisError(data.error);
+      };
+      worker.onerror = (event) => {
+        if (worker !== analysisWorker) return;
+        worker.terminate();
+        analysisWorker = undefined;
+        showAnalysisError(event.message);
+      };
+      analysisWorker = worker;
+    }
+    analysisWorker.postMessage({ version, samples, sampleRate: audio.sampleRate }, [samples.buffer]);
+  } catch (error) {
+    if (pageActive && version === analysisVersion) showAnalysisError(error);
+  }
+}
 
 function releaseMicrophone() {
   stream?.getTracks().forEach((track) => track.stop());
@@ -70,12 +135,14 @@ button.addEventListener("click", async () => {
       }
 
       if (playbackUrl) URL.revokeObjectURL(playbackUrl);
-      playbackUrl = URL.createObjectURL(new Blob(chunks, {
+      const blob = new Blob(chunks, {
         type: recording.mimeType || chunks[0].type,
-      }));
+      });
+      playbackUrl = URL.createObjectURL(blob);
       playback.src = playbackUrl;
       playback.hidden = false;
       statusMessage.textContent = "Recording ready to play.";
+      analyzeRecording(blob);
     }, { once: true });
 
     recording.start();
@@ -99,6 +166,11 @@ button.addEventListener("click", async () => {
 window.addEventListener("pagehide", () => {
   pageActive = false;
   pageVersion += 1;
+  analysisWorker?.terminate();
+  analysisWorker = undefined;
+  analysisVersion += 1;
+  analysis.hidden = true;
+  soundBars.replaceChildren();
   if (recorder?.state === "recording") recorder.stop();
   recorder = undefined;
   releaseMicrophone();
