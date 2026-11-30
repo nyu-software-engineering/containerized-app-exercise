@@ -1,0 +1,55 @@
+# Starts the whole Blink Test system: the database, the ML client and the web app.
+#
+#   cp env.example .env
+#   docker compose up --build
+#
+# Then open http://localhost:8000 in a browser.
+# Settings come from the .env file. Every setting has a default, so the
+# system also starts without one.
+
+services:
+  # Official MongoDB image. Game scores and frame results are stored here.
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  # Looks at each camera frame, decides if the eyes are open and counts blinks.
+  ml-client:
+    build: ./machine-learning-client
+    restart: unless-stopped
+    environment:
+      MONGO_URI: ${MONGO_URI:-mongodb://mongodb:27017}
+      DB_NAME: ${DB_NAME:-blink_test}
+    ports:
+      - "${ML_PORT:-5001}:5001"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+
+  # The game pages. Sends camera frames to the ML client and shows the scores.
+  web-app:
+    build: ./web-app
+    restart: unless-stopped
+    environment:
+      MONGO_URI: ${MONGO_URI:-mongodb://mongodb:27017}
+      DB_NAME: ${DB_NAME:-blink_test}
+      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-client:5001/process_frame}
+    ports:
+      - "${WEB_PORT:-8000}:5000"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      ml-client:
+        condition: service_started
+
+volumes:
+  # Keeps the database between restarts. Remove it with: docker compose down -v
+  mongo-data:
