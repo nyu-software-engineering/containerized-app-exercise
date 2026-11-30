@@ -3,23 +3,36 @@
 {% block title %}Log in · Tactile{% endblock %}
 
 {% block content %}
-<form class="auth-box" action="{{ url_for('login') }}" method="POST">
-    <h1>Log in</h1>
+<link rel="stylesheet" href="{{url_for('static',filename='auth.css')}}">
+<div class="auth-page">
+    <a href="{{ url_for('index')}}" class="auth-logo">TACTILE.</a>
+    <div class="auth-image">
+        <img src="{{ url_for('static', filename='paper-texture.jpg')}}" alt="Crumpled paper">
 
-    {% if error %}
-    <p class="error">{{ error }}</p>
-    {% endif %}
+    </div>
+    <div class="auth-content">
+        <p class="auth-label">MATERIAL → SOUND</p>
+        <h1>Welcome back.</h1>
+        <p class="auth-description">Log in to continue creating.</p>
 
-    <label for="username">Username:</label>
-    <input type="text" id="username" name="username" required>
+        <form class="auth-form" action="{{url_for('login')}}" method="POST">
+            {% if error %}
+                <p class="error">{{error}}</p>
+            {% endif %}
 
-    <label for="password">Password:</label>
-    <input type="password" id="password" name="password" required>
+            <label for="username">Username:</label>
+            <input type="text" id="username" name="username" required>
 
-    <button type="submit">Log in</button>
+            <label for="password">Password:</label>
+            <input type="password" id="password" name="password" required>
 
-    <a href="{{ url_for('signup') }}">
-        Don't have an account? Sign up!
-    </a>
-</form>
+            <button type="submit">LOG IN</button>
+
+        </form>
+        <p class="auth-switch">
+            Don't have an account?
+            <a href="{{ url_for('signup')}}">Sign up</a>
+        </p>
+    </div>
+</div>
 {% endblock %}
