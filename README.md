@@ -1,6 +1,8 @@
 # TACTILE
 
 ![Lint-free](https://github.com/nyu-software-engineering/containerized-app-exercise/actions/workflows/lint.yml/badge.svg)
+![Machine Learning Client CI](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/machine-learning-client.yml/badge.svg)
+![Web App CI](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/web-app.yml/badge.svg)
 
 TACTILE is an interactive music making platform where users can upload audio to generate instruments and layer them together to create music compositions
 
