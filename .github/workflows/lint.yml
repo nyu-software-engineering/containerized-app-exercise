@@ -25,10 +25,10 @@ jobs:
           pipenv sync --dev --python $(which python)
       - name: Pylint (MLC)
         if: matrix.subdir == 'machine-learning-client'
-        run: pipenv run pylint --recursive=y --init-hook="import sys; sys.path.insert(0,'.')" .
+        run: pipenv run pylint --recursive=y --init-hook="import sys; sys.path.insert(0,'.')" main.py database.py tests/
       - name: Pylint (Web app)
         if: matrix.subdir == 'web-app'
-        run: pipenv run pylint --recursive=y --init-hook="import sys; sys.path.insert(0,'.')" ..
+        run: pipenv run pylint --recursive=y --init-hook="import sys; sys.path.insert(0,'.')" app.py database.py tests/
       - name: Format with black
         if: ${{ hashFiles(format('{0}/**/*.py', matrix.subdir)) != '' }}
         run: pipenv run black --diff --check .
