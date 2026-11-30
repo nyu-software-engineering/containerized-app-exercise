@@ -17,7 +17,7 @@ def test_edit_sound_form(client, user_id):
             "user_id": user_id,
             "name": "Glass tap",
             "material": "glass",
-            "instrument": {"type": "bell"},
+            "instrument": "percussion",
         }
     ).inserted_id
 
@@ -26,7 +26,7 @@ def test_edit_sound_form(client, user_id):
     assert response.status_code == 200
     assert b"Glass tap" in response.data
     assert b"glass" in response.data
-    assert b"bell" in response.data
+    assert b'value="percussion" selected' in response.data
 
 
 def test_edit_sound_update(client, user_id):
