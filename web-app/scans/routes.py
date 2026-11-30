@@ -13,7 +13,6 @@ from flask import (
 from inventory import repository
 from inventory.routes import get_db, save_new_food
 from scans import service
-from scans.activity_report import report_row
 
 scans = Blueprint("scans", __name__, url_prefix="/scans")
 MESSAGES = {
@@ -88,6 +87,7 @@ def confirm(scan_id):
 
 @scans.get("/")
 def activity():
-    """Show the newest scan records first."""
-    records = service.recent_scans(get_db())
-    return render_template("scans.html", records=[report_row(r) for r in records])
+    """Show OCR activity read from the shared scans collection."""
+    return render_template(
+        "scans.html", records=service.recent_scans(get_db()), messages=MESSAGES
+    )
