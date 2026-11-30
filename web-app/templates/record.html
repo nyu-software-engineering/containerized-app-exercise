@@ -13,6 +13,7 @@
     button[data-recording] { background: #9d2831; }
     button:disabled { opacity: .65; cursor: default; }
     audio { width: 100%; }
+    meter { display: block; width: 100%; }
   </style>
 </head>
 <body>
@@ -23,6 +24,11 @@
       <button id="record" type="button"><span id="record-icon" aria-hidden="true">🎙</span> <span id="record-label">Start recording</span></button>
       <p id="status" role="status">Record audio from your microphone.</p>
       <audio id="playback" controls aria-label="Recorded audio" hidden></audio>
+      <div id="analysis" hidden>
+        <h2>Sound analysis</h2>
+        <p id="analysis-status" role="status"></p>
+        <div id="sound-bars"></div>
+      </div>
     </section>
   </main>
 </body>
