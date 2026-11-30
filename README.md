@@ -1,8 +1,7 @@
-![Lint-free](https://github.com/nyu-software-engineering/containerized-app-exercise/actions/workflows/lint.yml/badge.svg)
+![Lint](https://github.com/sing1179/containerized-app-exercise-vdyl/actions/workflows/lint.yml/badge.svg)
+![Web app](https://github.com/sing1179/containerized-app-exercise-vdyl/actions/workflows/web-app.yml/badge.svg)
 
-# Containerized App Exercise
 # Rate My Desk
-
 Take a photo of your desk and find out how messy it really is. The machine learning client spots the objects on your desk with YOLOv8 and turns the clutter into a score and a tier, from spotless to disaster.
 
 The web app lets you sign up, snap or upload a photo, see your result, look back at your history, and compare desks on the leaderboard.
