@@ -1,0 +1,131 @@
+.auth-page{
+    display: flex;
+    position: relative;
+    min-height: 85vh;
+    background-color: #f4f1e8;
+    color: #191919;
+    overflow: hidden;
+
+}
+
+.auth-image{
+    width: 50%;
+    position: relative;
+    overflow: hidden;
+
+}
+
+.auth-image img{
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    object-fit: cover;
+
+}
+
+.auth-content{
+    width: 50%;
+    padding: 70px 9%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+}
+
+.auth-label{
+    font-size: 12px;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+
+}
+
+.auth-content h1{
+    font-size: clamp(38px, 4vw, 64px);
+    font-weight: 500;
+    margin: 0 0 12px;
+
+}
+
+.auth-description {
+    font-size: 15px;
+    margin-bottom: 35px;
+
+}
+
+.auth-form{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+}
+
+.auth-form label{
+    font-size: 13px;
+    font-weight: 500;
+
+}
+
+.auth-form input{
+    padding: 15px;
+    border: 1px solid #b8b4a9;
+    border-radius: 3px;
+    background: transparent;
+    font-size: 15px;
+    width: 100%;
+    box-sizing: border-box;
+
+}
+
+.auth-form button{
+    background-color: #596442;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 16px;
+    margin-top: 16px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    cursor: pointer;
+
+}
+
+.auth-form button:hover{
+    background: #465034;
+
+}
+
+.auth-switch{
+    margin-top: 24px;
+    font-size: 13px;
+
+}
+
+.auth-switch a{
+    color: #596442;
+    font-weight: 600;
+
+}
+
+.auth-form .error{
+    color: #a33a32;
+
+}
+
+.auth-logo{
+    position: absolute;
+    top: 45px;
+    right: 40px;
+    
+    z-index: 10;
+    color: #191919;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+   
+}
+
+.auth-logo:hover{
+    opacity: 0.65;
+}

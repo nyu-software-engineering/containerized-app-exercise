@@ -1,8 +1,26 @@
 <article class="sound-card">
-    <h2><a href="{{ url_for('sound_detail', sound_id=sound._id) }}">{{ sound.name }}</a></h2>
+    {% if sound.processing_status == "completed" and sound.transformed_audio_file_id %}
+    <label>
+        <input
+            type="checkbox"
+            name="sound_ids"
+            value="{{ sound._id }}"
+            form="composition-form"
+        >
+        Add to composition
+    </label>
+    {% endif %}
+
+    <h2>
+        <a href="{{ url_for('sound_detail', sound_id=sound._id) }}">
+            {{ sound.name }}
+        </a>
+    </h2>
+
     <p class="subtitle">{{ sound.material }}</p>
-    <p>Instrument: {{ sound.instrument.type if sound.instrument else "not generated yet" }}</p>
+    <p>Instrument: {{ sound.instrument.type if sound.instrument is mapping else sound.instrument or "not generated yet" }}</p>
     <p>Note: {{ sound.analysis.note if sound.analysis else "-" }}</p>
+
     {% if sound.analysis and sound.analysis.tags %}
     <ul class="tags">
         {% for tag in sound.analysis.tags %}
