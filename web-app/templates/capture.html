@@ -12,6 +12,7 @@
     <video id="video">Video stream not available.</video>
     <button id="permissions-button">Start Camera</button>
     <button id="start-button">Capture photo</button>
+    <input class="file-uploader" type="file" onchange="upload()" accept="image/*" />
   </div>
   <canvas id="canvas"></canvas>
   <div class="output">
@@ -77,6 +78,29 @@
         photo.setAttribute("src", data);
       } else {
         clearPhoto();
+      }
+    }
+    function upload() {
+      const fileUploadInput = document.querySelector('.file-uploader');
+      const image = fileUploadInput.files[0];
+
+      if (!image.type.includes('image')) {
+        return alert('Only images are allowed!');
+      }
+
+      if (image.size > 10_000_000) {
+        return alert('Maximum upload size is 10MB!');
+      }
+      const fileReader = new FileReader();
+      fileReader.readAsDataURL(image);
+      fileReader.onload = (fileReaderEvent) => {
+        photo.src = `${fileReaderEvent.target.result}`;
+        const context = canvas.getContext("2d");
+        let imageBitmap = new Image();
+        imageBitmap.src = photo.src;
+        imageBitmap.onload = () => {
+          context.drawImage(imageBitmap, 0, 0, canvas.width, canvas.height);
+        };
       }
     }
   </script>
