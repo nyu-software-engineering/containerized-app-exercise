@@ -10,6 +10,18 @@ def user_scans(db, username):
     )
 
 
+def score_stats(scans):
+    """Return the average, cleanest score and total for a list of scans."""
+    if not scans:
+        return None
+    scores = [scan["score"] for scan in scans]
+    return {
+        "average": round(sum(scores) / len(scores)),
+        "best": min(scores),
+        "total": len(scores),
+    }
+
+
 def register_history(app, db):
     """Add the history page to the app."""
 
@@ -18,6 +30,15 @@ def register_history(app, db):
         username = session.get("user")
         if username is None:
             return redirect("/login")
+        scans = user_scans(db, username)
+        oldest_first = list(reversed(scans))
         return render_template(
-            "history.html", username=username, scans=user_scans(db, username)
+            "history.html",
+            username=username,
+            scans=scans,
+            stats=score_stats(scans),
+            chart_labels=[
+                scan["created_at"].strftime("%b %d") for scan in oldest_first
+            ],
+            chart_scores=[scan["score"] for scan in oldest_first],
         )
