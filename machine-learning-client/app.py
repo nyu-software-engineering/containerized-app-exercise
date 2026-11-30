@@ -4,6 +4,7 @@ from flask import Flask, jsonify, request
 
 import detector
 from blinks import BlinkTracker
+from db import connect, is_connected
 from frames import FrameError, decode_frame
 
 MAX_GAME_ID_LENGTH = 100
@@ -32,7 +33,7 @@ def check_game_id(game_id):
     return None
 
 
-def create_app(analyzer=None, tracker=None):
+def create_app(analyzer=None, tracker=None, database=None):
     """Build the Flask app."""
 
     app = Flask(__name__)
@@ -41,7 +42,10 @@ def create_app(analyzer=None, tracker=None):
 
     @app.get("/health")
     def health():
-        return jsonify(status="ok")
+        if is_connected(database):
+            return jsonify(status="ok", database="connected")
+
+        return jsonify(status="ok", database="disconnected")
 
     @app.post("/process_frame")
     def process_frame():
@@ -85,4 +89,4 @@ def create_app(analyzer=None, tracker=None):
 
 
 if __name__ == "__main__":
-    create_app().run(host="0.0.0.0", port=5001)
+    create_app(database=connect()).run(host="0.0.0.0", port=5001)

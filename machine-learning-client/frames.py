@@ -1,4 +1,4 @@
-"""reads and relays information the camera images the web app sends."""
+"""Reads and relays the camera images the web app sends."""
 
 import base64
 import binascii
@@ -11,11 +11,11 @@ MAX_FRAME_BYTES = 2_000_000
 
 
 class FrameError(ValueError):
-    """the image couldnot be read."""
+    """The image could not be read."""
 
 
 def decode_frame(data):
- 
+    """Turn a base64 image into an RGB array."""
 
     if not isinstance(data, str) or not data.strip():
         raise FrameError("image must be a non-empty base64 string")

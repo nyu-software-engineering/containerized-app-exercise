@@ -1,3 +1,4 @@
+"""Shared setup for the tests."""
 
 import base64
 import io
@@ -9,7 +10,7 @@ from app import create_app
 
 
 def make_frame(width=8, height=6, fmt="JPEG", data_url=False):
-    """makes a small test image as base64."""
+    """Make a small test image as base64."""
 
     buffer = io.BytesIO()
     Image.new("RGB", (width, height), (200, 120, 40)).save(buffer, format=fmt)
@@ -35,9 +36,8 @@ def fixture_readings():
 
 @pytest.fixture(name="fake_analyzer")
 def fixture_fake_analyzer(readings):
+    """A fake detector that remembers what it was sent."""
 
-
-  
     calls = []
 
     def analyzer(image):
@@ -54,8 +54,7 @@ def fixture_fake_analyzer(readings):
 
 @pytest.fixture(name="client")
 def fixture_client(fake_analyzer):
-
- 
+    """A test client that uses the fake detector."""
 
     app = create_app(analyzer=fake_analyzer)
     app.config["TESTING"] = True

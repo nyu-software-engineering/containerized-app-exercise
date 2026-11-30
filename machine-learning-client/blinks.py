@@ -1,5 +1,7 @@
 """Keeps a blink counter for each game."""
-import threading #threading allows smoother gameplay
+
+import threading  # threading allows smoother gameplay
+
 
 class BlinkTracker:
     """Counts a blink every time the eyes go from open to closed."""

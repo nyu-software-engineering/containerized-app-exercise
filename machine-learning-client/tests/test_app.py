@@ -1,3 +1,4 @@
+"""Tests for the Flask routes."""
 
 import pytest
 
@@ -6,26 +7,23 @@ from app import check_game_id, create_app, default_analyzer
 
 
 def send(client, game_id, image):
-
-
+    """Post one frame and return the response."""
 
     return client.post("/process_frame", json={"game_id": game_id, "image": image})
 
 
 def test_health_check(client):
-
-
+    """The health route works with no database."""
 
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.get_json() == {"status": "ok"}
+    assert response.get_json() == {"status": "ok", "database": "disconnected"}
     assert response.is_json
 
 
 def test_frame_returns_blink_count(client, frame):
-
-
+    """A frame returns the game id, count and eye state."""
 
     response = send(client, "g1", frame())
 
@@ -40,9 +38,7 @@ def test_frame_returns_blink_count(client, frame):
 
 
 def test_count_goes_up_over_frames(client, readings, frame):
-
-
-
+    """Open, closed, open, closed is two blinks."""
 
     for state in (True, False, True, False):
         readings.append({"face_found": True, "eyes_open": state})
@@ -55,9 +51,7 @@ def test_count_goes_up_over_frames(client, readings, frame):
 
 
 def test_games_counted_separately(client, readings, frame):
-
-
-#games dont collide
+    """Games don't collide with each other."""
 
     readings.append({"face_found": True, "eyes_open": False})
     readings.append({"face_found": True, "eyes_open": False})
@@ -71,7 +65,7 @@ def test_games_counted_separately(client, readings, frame):
 
 
 def test_no_face_keeps_the_count(client, readings, frame):
-  
+    """A frame with no face does not change the count."""
 
     readings.append({"face_found": True, "eyes_open": False})
     readings.append({"face_found": False, "eyes_open": False})
@@ -124,7 +118,7 @@ def test_rejects_bad_game_id(client, fake_analyzer, frame):
 
 
 def test_check_game_id():
-#message for bad id/missing id
+    """Bad or missing ids get a message."""
 
     assert check_game_id("g1") is None
     assert check_game_id("") == "missing game_id"
@@ -132,7 +126,7 @@ def test_check_game_id():
 
 
 def test_rejects_bad_images(client, fake_analyzer):
-  
+    """Missing or unreadable images are rejected."""
 
     response = client.post("/process_frame", json={"game_id": "g1"})
     assert response.status_code == 400
@@ -147,9 +141,7 @@ def test_rejects_bad_images(client, fake_analyzer):
 
 
 def test_not_ready_until_detector_exists(monkeypatch, frame):
-
-
-
+    """Without analyze_eyes the service says it is not ready."""
 
     monkeypatch.delattr(detector, "analyze_eyes", raising=False)
 
@@ -158,15 +150,12 @@ def test_not_ready_until_detector_exists(monkeypatch, frame):
     assert response.status_code == 503
     assert "not ready" in response.get_json()["error"]
 
-
     with pytest.raises(NotImplementedError):
         default_analyzer(None)
 
 
 def test_uses_detector_once_it_exists(monkeypatch, frame):
-
-
-
+    """Once analyze_eyes exists, the service uses it."""
 
     def fake_detector(image):
         return {"face_found": True, "eyes_open": image is None}
@@ -181,7 +170,7 @@ def test_uses_detector_once_it_exists(monkeypatch, frame):
 
 
 def test_only_post_is_allowed(client, frame):
-
+    """Wrong request types get 405."""
 
     assert client.get("/process_frame").status_code == 405
     assert client.put("/process_frame", json={"image": frame()}).status_code == 405

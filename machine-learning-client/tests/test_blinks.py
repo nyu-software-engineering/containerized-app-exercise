@@ -1,10 +1,10 @@
-"""rtests for the blink tracker."""
+"""Tests for the blink tracker."""
 
 from blinks import BlinkTracker
 
 
 def test_new_game_starts_at_zero():
-    """ new game has 0 blinks."""
+    """A new game has 0 blinks."""
 
     tracker = BlinkTracker()
 
@@ -14,7 +14,7 @@ def test_new_game_starts_at_zero():
 
 
 def test_counts_each_blink_once():
-  
+    """Each open to closed change is one blink."""
 
     tracker = BlinkTracker()
     readings = [True, False, False, True, False, True, True, False]
@@ -27,8 +27,7 @@ def test_counts_each_blink_once():
 
 
 def test_closed_at_start_counts():
-
-  
+    """Eyes closed on the first frame count as a blink."""
 
     tracker = BlinkTracker()
 
@@ -38,9 +37,7 @@ def test_closed_at_start_counts():
 
 
 def test_games_are_separate():
-
-
-
+    """One game does not change another."""
 
     tracker = BlinkTracker()
 
@@ -54,10 +51,8 @@ def test_games_are_separate():
     assert tracker.count("g3") == 0
 
 
-
-#resets the game score
 def test_reset_removes_a_game():
-
+    """Resets the game score."""
 
     tracker = BlinkTracker()
 
