@@ -119,19 +119,15 @@ def home():
     """Show the user's sounds and saved compositions."""
     user_id = flask_login.current_user.id
 
-    sounds = list(
-        db.sounds.find({"user_id": user_id}).sort("created_at", -1)
-    )
+    sounds = list(db.sounds.find({"user_id": user_id}).sort("created_at", -1))
 
-    compositions = list(
-        db.compositions.find({"user_id": user_id}).sort("_id", -1)
-    )
+    compositions = list(db.compositions.find({"user_id": user_id}).sort("_id", -1))
 
     return render_template(
         "home.html",
         username=flask_login.current_user.username,
         sounds=sounds,
-        compositions=compositions
+        compositions=compositions,
     )
 
 
@@ -372,23 +368,29 @@ def create_composition():
     except InvalidId:
         abort(400)
 
-    sounds = list(db.sounds.find({
-        "_id": {"$in": object_ids},
-        "user_id": flask_login.current_user.id,
-        "transformed_audio_file_id": {"$exists": True}
-    }))
+    sounds = list(
+        db.sounds.find(
+            {
+                "_id": {"$in": object_ids},
+                "user_id": flask_login.current_user.id,
+                "transformed_audio_file_id": {"$exists": True},
+            }
+        )
+    )
 
     if len(sounds) != len(set(object_ids)):
         abort(404)
 
     name = request.form.get("name", "").strip()
 
-    db.compositions.insert_one({
-        "user_id": flask_login.current_user.id,
-        "name": name or "Untitled Composition",
-        "sound_ids": object_ids,
-        "processing_status": "pending"
-    })
+    db.compositions.insert_one(
+        {
+            "user_id": flask_login.current_user.id,
+            "name": name or "Untitled Composition",
+            "sound_ids": object_ids,
+            "processing_status": "pending",
+        }
+    )
 
     return redirect(url_for("home"))
 
@@ -398,10 +400,9 @@ def create_composition():
 def composition_detail(composition_id):
     """Show one of the logged-in user's compositions."""
     try:
-        composition = db.compositions.find_one({
-            "_id": ObjectId(composition_id),
-            "user_id": flask_login.current_user.id
-        })
+        composition = db.compositions.find_one(
+            {"_id": ObjectId(composition_id), "user_id": flask_login.current_user.id}
+        )
     except InvalidId:
         abort(404)
 
@@ -416,10 +417,9 @@ def composition_detail(composition_id):
 def play_composition(composition_id):
     """Play the saved composition."""
     try:
-        composition = db.compositions.find_one({
-            "_id": ObjectId(composition_id),
-            "user_id": flask_login.current_user.id
-        })
+        composition = db.compositions.find_one(
+            {"_id": ObjectId(composition_id), "user_id": flask_login.current_user.id}
+        )
     except InvalidId:
         abort(404)
 
