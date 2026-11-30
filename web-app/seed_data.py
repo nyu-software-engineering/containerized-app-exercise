@@ -29,7 +29,7 @@ def build_fake_recordings(count=20):
     now = datetime.now(timezone.utc)
     docs = []
     for i in range(count):
-        avg = random.uniform(-45,40)
+        avg = random.uniform(-45, 40)
         docs.append(
             {
                 "seeded": True,  # Only seeded entries are overwritten when re-running this program
