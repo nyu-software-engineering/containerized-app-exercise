@@ -241,21 +241,35 @@ def analyze_eyes(image, find_landmarks=None, threshold=CLOSED_EAR_THRESHOLD):
     }
 
 
+def load_photo(path):
+    """Return the photo at path as an RGB array, or None if it cannot be opened."""
+    try:
+        with Image.open(path) as photo:
+            return np.asarray(photo.convert("RGB"))
+    except OSError:
+        return None
+
+
 def main(argv=None):
     """Print what the detector sees in each photo named on the command line.
 
-    Returns 0, or 2 if no photo was named.
+    Returns 0 if every photo was read, 1 if any could not be opened,
+    or 2 if no photo was named.
     """
     paths = sys.argv[1:] if argv is None else argv
     if not paths:
         print("usage: python detector.py photo.jpg [more photos]")
         return 2
 
+    exit_code = 0
     for path in paths:
-        with Image.open(path) as photo:
-            image = np.asarray(photo.convert("RGB"))
+        image = load_photo(path)
+        if image is None:
+            print(f"{path}: could not open this file as a picture")
+            exit_code = 1
+            continue
         print(f"{path}: {analyze_eyes(image)}")
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":

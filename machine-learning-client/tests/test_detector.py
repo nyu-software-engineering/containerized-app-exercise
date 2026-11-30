@@ -572,6 +572,31 @@ class TestGetLandmarker:
         assert len(created) == 1
 
 
+class TestLoadPhoto:
+    """load_photo() reads a photo from disk for the command line."""
+
+    def test_returns_an_rgb_array(self, tmp_path):
+        """A saved picture comes back with its size and three channels."""
+        path = tmp_path / "photo.png"
+        detector.Image.new("RGB", (8, 6), (10, 20, 30)).save(path)
+
+        image = detector.load_photo(path)
+
+        assert image.shape == (6, 8, 3)
+        assert image[0, 0].tolist() == [10, 20, 30]
+
+    def test_grey_photo_is_converted_to_rgb(self, tmp_path):
+        """A black-and-white file still gives three channels."""
+        path = tmp_path / "grey.png"
+        detector.Image.new("L", (8, 6), 50).save(path)
+
+        assert detector.load_photo(path).shape == (6, 8, 3)
+
+    def test_missing_file_gives_none(self, tmp_path):
+        """A path with nothing at it is not an error."""
+        assert detector.load_photo(tmp_path / "nobody.jpg") is None
+
+
 class TestMain:
     """main() is what `python detector.py photo.jpg` runs."""
 
@@ -589,6 +614,38 @@ class TestMain:
         assert len(lines) == 2
         assert lines[0].startswith(photos[0])
         assert "'face_found': False" in lines[0]
+
+    def test_missing_photo_prints_a_message_not_a_traceback(self, tmp_path, capsys):
+        """A photo that is not there is reported and the exit code is 1."""
+        missing = str(tmp_path / "nobody.jpg")
+
+        assert detector.main([missing]) == 1
+
+        out = capsys.readouterr().out
+        assert missing in out
+        assert "could not open" in out
+
+    def test_file_that_is_not_a_picture_is_reported(self, tmp_path, capsys):
+        """A text file named like a photo is reported the same way."""
+        fake = tmp_path / "notes.jpg"
+        fake.write_text("this is not a photo")
+
+        assert detector.main([str(fake)]) == 1
+        assert "could not open" in capsys.readouterr().out
+
+    def test_good_photos_are_still_checked_after_a_bad_one(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """One unreadable file does not stop the rest of the list."""
+        monkeypatch.setattr(detector, "find_face_landmarks", finder_returning(None))
+        good = tmp_path / "good.png"
+        detector.Image.new("RGB", (8, 6), (200, 200, 200)).save(good)
+
+        assert detector.main([str(tmp_path / "missing.jpg"), str(good)]) == 1
+
+        lines = capsys.readouterr().out.splitlines()
+        assert "could not open" in lines[0]
+        assert "'reason': 'no_face'" in lines[1]
 
     def test_no_photo_prints_how_to_use_it(self, capsys):
         """Without a photo the usage line is printed and the exit code is 2."""
