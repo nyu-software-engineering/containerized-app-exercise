@@ -7,6 +7,8 @@ name = "pypi"
 pylint = "*"
 black = "*"
 pymongo = "*"
+mediapipe = "*"
+numpy = "*"
 
 [dev-packages]
 pytest = "*"

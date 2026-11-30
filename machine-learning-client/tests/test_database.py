@@ -55,7 +55,6 @@ def test_save_result_marks_done(test_db):
     assert (
         database.save_result(
             recording_id,
-            "hello",
             stats,
         )
         is True
@@ -64,7 +63,6 @@ def test_save_result_marks_done(test_db):
     doc = test_db[database.COLLECTION].find_one({"_id": recording_id})
 
     assert doc["status"] == "done"
-    assert doc["transcript"] == "hello"
     assert doc["stats"] == stats
     assert "score" not in doc
 
@@ -75,7 +73,6 @@ def test_save_result_with_score(test_db):
 
     database.save_result(
         recording_id,
-        "hello",
         {},
         score=0.8,
     )
@@ -85,12 +82,33 @@ def test_save_result_with_score(test_db):
     assert doc["score"] == 0.8
 
 
+def test_save_result_with_sounds(test_db):
+    """Sound classifications are stored when supplied"""
+    recording_id = add_recording(test_db)
+
+    sounds = [
+        {"label": "Speech", "score": 0.93},
+        {"label": "Music", "score": 0.37},
+    ]
+
+    assert database.save_result(
+        recording_id,
+        stats={"duration_sec": 3.2},
+        sounds=sounds,
+    ) is True
+
+    doc = test_db[database.COLLECTION].find_one({"_id": recording_id})
+
+    assert doc["status"] == "done"
+    assert doc["sounds"] == sounds
+    assert "transcript" not in doc
+
+
 def test_save_result_unknown_id():
     """Updating a nonexistent recording returns False"""
     assert (
         database.save_result(
             ObjectId(),
-            "hello",
             {},
         )
         is False
@@ -102,7 +120,6 @@ def test_save_result_invalid_id():
     assert (
         database.save_result(
             "not-an-id",
-            "hello",
             {},
         )
         is False

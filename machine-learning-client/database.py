@@ -35,7 +35,7 @@ def get_pending(limit=1):
     return list(cursor)
 
 
-def save_result(recording_id, transcript, stats, score=None):
+def save_result(recording_id, stats, score=None, sounds=None):
     """Save analysis results and mark the recording as done"""
     try:
         object_id = ObjectId(recording_id)
@@ -44,12 +44,14 @@ def save_result(recording_id, transcript, stats, score=None):
 
     update = {
         "status": "done",
-        "transcript": transcript,
-        "stats": stats,
+        "stats": stats if stats is not None else {},
     }
 
     if score is not None:
         update["score"] = score
+
+    if sounds is not None:
+        update["sounds"] = sounds
 
     result = get_db()[COLLECTION].update_one(
         {"_id": object_id},
