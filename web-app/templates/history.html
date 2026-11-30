@@ -7,6 +7,12 @@
   <body>
     <h1>{{ username }}'s desk history</h1>
     {% if scans %}
+      <p>
+        Average score: {{ stats.average }} &middot;
+        Cleanest score: {{ stats.best }} &middot;
+        Total scans: {{ stats.total }}
+      </p>
+      <canvas id="score-chart"></canvas>
       <table>
         <tr>
           <th>Date</th>
@@ -21,6 +27,17 @@
           </tr>
         {% endfor %}
       </table>
+      <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+      <script>
+        new Chart(document.getElementById("score-chart"), {
+          type: "line",
+          data: {
+            labels: {{ chart_labels | tojson }},
+            datasets: [{ label: "Score", data: {{ chart_scores | tojson }} }],
+          },
+          options: { scales: { y: { min: 0, max: 100 } } },
+        });
+      </script>
     {% else %}
       <p>No scans yet.</p>
     {% endif %}
