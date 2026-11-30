@@ -1,5 +1,3 @@
-"""Flask backend for the Blink Speed Test web app."""
-
 import os
 import uuid
 from datetime import datetime, timezone
@@ -49,8 +47,8 @@ def start_game():
             "created_at": datetime.now(timezone.utc),
         }
     )
-    return render_template("game.html", game_id = game_id)
-    #return jsonify({"game_id": game_id}), 201
+    return render_template("game.html", game_id=game_id)
+
 
 @app.route("/api/game/<game_id>/frame", methods=["POST"])
 def send_frame(game_id):
@@ -90,11 +88,7 @@ def finish_game(game_id):
         {"game_id": game_id},
         {"$set": {"status": "completed", "animal": animal}},
     )
-    return render_template("result.html", animal = animal, blink_count = blink_count)
-    #return (
-    #    jsonify({"game_id": game_id, "blink_count": blink_count, "animal": animal}),
-    #    200,
-    #)
+    return render_template("result.html", animal=animal, blink_count=blink_count)
 
 
 @app.route("/api/leaderboard", methods=["GET"])
@@ -105,9 +99,7 @@ def leaderboard():
         .sort("blink_count", -1)
         .limit(10)
     )
-    animal_counts = dict.fromkeys(
-        ("Sloth", "Tortoise", "Cat", "Rabbit", "Cheetah"), 0
-    )
+    animal_counts = dict.fromkeys(("Sloth", "Tortoise", "Cat", "Rabbit", "Cheetah"), 0)
     pipeline = [
         {"$match": {"status": "completed"}},
         {"$group": {"_id": "$animal", "count": {"$sum": 1}}},
