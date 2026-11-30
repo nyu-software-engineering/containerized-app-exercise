@@ -9,6 +9,8 @@ from PIL import Image
 from inventory import repository
 from tests.helpers import FOOD, hidden
 
+DATE = {"date": "2026-12-03", "label": "best", "raw": "12/03/26"}
+
 
 def image_file(image_format="PNG"):
     """Return a small, valid image stream for upload."""
@@ -124,3 +126,34 @@ def test_upload_without_demo_offers_manual_entry(client, app, db):
     assert result.status_code == 503
     assert b'href="/foods/new"' in result.data
     assert db.scans.count_documents({}) == 0
+
+
+@pytest.mark.parametrize(
+    ("dates", "problems", "message"),
+    [
+        ([], ["no_text", "no_date"], b"No date could be read"),
+        ([{**DATE, "label": "made"}], [], b"Production or packaging date"),
+        (
+            [DATE, {**DATE, "date": "2026-03-12"}],
+            ["swap"],
+            b"month and day are ambiguous",
+        ),
+    ],
+)
+def test_scan_review_edge_cases(client, db, dates, problems, message):
+    """No date, a production date, or ambiguity must leave the form date empty."""
+    record = db.scans.insert_one(
+        {
+            "time": datetime.now(timezone.utc),
+            "status": "done",
+            "text": "<script>not HTML</script>" if dates else "",
+            "dates": dates,
+            "problems": problems,
+        }
+    )
+    response = client.get(f"/scans/{record.inserted_id}/confirm")
+    assert response.status_code == 200
+    assert message in response.data
+    assert b'<input id="food-date" type="date" name="date" value=""' in response.data
+    assert b"<script>not HTML</script>" not in response.data
+    assert response.data.count(b">Use date<") == (2 if "swap" in problems else 0)
