@@ -24,9 +24,20 @@
                value="{{ sound.material }}" required>
 
         <label for="instrument">Instrument</label>
-        <input type="text" id="instrument" name="instrument"
-               value="{{ sound.instrument.type if sound.instrument is mapping else (sound.instrument or '') }}"
-               required>
+        <select id="instrument" name="instrument" required>
+            <option value="percussion" {% if sound.instrument == "percussion" %}selected{% endif %}>Percussion</option>
+            <option value="bass" {% if sound.instrument == "bass" %}selected{% endif %}>Bass</option>
+            <option value="melody" {% if sound.instrument == "melody" %}selected{% endif %}>Melody</option>
+            <option value="atmosphere" {% if sound.instrument == "atmosphere" %}selected{% endif %}>Atmosphere</option>
+        </select>
+
+        <label for="genre">Music Genre</label>
+        <select id="genre" name="genre" required>
+            <option value="ambient" {% if sound.get('genre', 'ambient') == 'ambient' %}selected{% endif %}>Ambient</option>
+            <option value="lofi" {% if sound.get('genre', 'ambient') == 'lofi' %}selected{% endif %}>Lo-fi</option>
+            <option value="electronic" {% if sound.get('genre', 'ambient') == 'electronic' %}selected{% endif %}>Electronic</option>
+            <option value="experimental" {% if sound.get('genre', 'ambient') == 'experimental' %}selected{% endif %}>Experimental</option>
+        </select>
 
         <h2>Customize Instrument</h2>
 
