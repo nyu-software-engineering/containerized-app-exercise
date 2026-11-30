@@ -87,3 +87,89 @@ def test_database_unavailable():
         assert database.record_round("g1", 1) is False
         assert database.get_high_score() == 0
         assert not database.get_game_history()
+
+
+def test_empty_statistics():
+    """Check default statistics for an empty database."""
+    stats = database.get_statistics()
+
+    assert stats["games_played"] == 0
+    assert stats["games_completed"] == 0
+    assert stats["high_score"] == 0
+    assert stats["total_attempts"] == 0
+    assert stats["correct_attempts"] == 0
+    assert stats["incorrect_attempts"] == 0
+    assert stats["inconclusive_attempts"] == 0
+    assert stats["accuracy"] == 0
+    assert stats["gestures_analyzed"] == 0
+
+
+def test_statistics_with_completed_games():
+    """Check statistics for completed and unfinished games."""
+    database.create_game("g1", 1, "Sam")
+    database.create_game("g2", 5, "Alex")
+
+    database.record_round("g1", 4, finished=True)
+
+    stats = database.get_statistics()
+
+    assert stats["games_played"] == 2
+    assert stats["games_completed"] == 1
+    assert stats["high_score"] == 4
+
+
+def test_statistics_accuracy(mongo):
+    """Check that accuracy excludes inconclusive attempts."""
+    mongo.attempts.insert_many(
+        [
+            {"correct": True},
+            {"correct": True},
+            {"correct": False},
+            {"correct": None},
+        ]
+    )
+
+    stats = database.get_statistics()
+
+    assert stats["total_attempts"] == 4
+    assert stats["correct_attempts"] == 2
+    assert stats["incorrect_attempts"] == 1
+    assert stats["inconclusive_attempts"] == 1
+    assert stats["accuracy"] == 66.7
+
+
+def test_statistics_inconclusive_only(mongo):
+    """Avoid dividing by zero when no attempts were evaluated."""
+    mongo.attempts.insert_one({"correct": None})
+
+    stats = database.get_statistics()
+
+    assert stats["total_attempts"] == 1
+    assert stats["inconclusive_attempts"] == 1
+    assert stats["accuracy"] == 0
+
+
+def test_statistics_recognitions(mongo):
+    """Count images analyzed by the machine learning client."""
+    mongo.recognitions.insert_many(
+        [
+            {"gesture": "fist"},
+            {"gesture": "unknown"},
+            {"gesture": "no_hand"},
+        ]
+    )
+
+    stats = database.get_statistics()
+
+    assert stats["gestures_analyzed"] == 3
+
+
+def test_statistics_database_unavailable():
+    """Return fallback statistics when MongoDB is unavailable."""
+    with patch("database.get_db", side_effect=PyMongoError("down")):
+        stats = database.get_statistics()
+
+    assert stats["games_played"] == 0
+    assert stats["high_score"] == 0
+    assert stats["accuracy"] == 0
+    assert stats["total_attempts"] == 0
