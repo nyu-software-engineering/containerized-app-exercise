@@ -2,11 +2,15 @@
 
 from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
+from unittest.mock import Mock
 
 import pytest
+import requests
+from bson import ObjectId
 from PIL import Image
 
 from inventory import repository
+from scans import service
 from tests.helpers import FOOD, hidden
 
 DATE = {"date": "2026-12-03", "label": "best", "raw": "12/03/26"}
@@ -119,15 +123,6 @@ def test_inventory_photo_link_opens_upload_form(client):
     assert b'href="/foods/new"' in page.data
 
 
-def test_upload_without_demo_offers_manual_entry(client, app, db):
-    """A disabled demo must not create a scan when real OCR is not integrated yet."""
-    app.config["MOCK_OCR"] = False
-    result = upload(client, image_file())
-    assert result.status_code == 503
-    assert b'href="/foods/new"' in result.data
-    assert db.scans.count_documents({}) == 0
-
-
 @pytest.mark.parametrize(
     ("dates", "problems", "message"),
     [
@@ -157,3 +152,58 @@ def test_scan_review_edge_cases(client, db, dates, problems, message):
     assert b'<input id="food-date" type="date" name="date" value=""' in response.data
     assert b"<script>not HTML</script>" not in response.data
     assert response.data.count(b">Use date<") == (2 if "swap" in problems else 0)
+
+
+def test_real_ml_contract(client, db, app, monkeypatch):
+    """POST JPEG bytes to A and read the resulting scan from shared storage."""
+    app.config.update(MOCK_OCR=False, ML_URL="http://ml:8000/")
+    saved = db.scans.insert_one(
+        {
+            "time": datetime.now(timezone.utc),
+            "status": "done",
+            "text": "BEST",
+            "dates": [DATE],
+            "problems": [],
+            "engine": "rapidocr",
+        }
+    )
+    reply = Mock(status_code=200)
+    reply.json.return_value = {"id": str(saved.inserted_id), "dates": [DATE]}
+    post = Mock(return_value=reply)
+    monkeypatch.setattr(service.requests, "post", post)
+    jpeg = image_file("JPEG")
+    expected_photo = jpeg.getvalue()
+    response = upload(client, jpeg)
+    post.assert_called_once_with(
+        "http://ml:8000/scan",
+        files={"photo": ("package.jpg", expected_photo, "image/jpeg")},
+        timeout=30,
+        allow_redirects=False,
+    )
+    assert response.status_code == 303
+    assert b"2026-12-03" in client.get(response.location).data
+    assert b"BEST" in client.get("/scans/").data
+    assert db.scans.count_documents({}) == 1
+
+
+@pytest.mark.parametrize(
+    "failure", ["timeout", "http", "json", "invalid-id", "missing-record"]
+)
+def test_ml_failure(client, db, app, monkeypatch, failure):
+    """A service failure lets users continue with manual entry."""
+    app.config["MOCK_OCR"] = False
+    response = Mock(status_code=500 if failure == "http" else 200)
+    response.json.return_value = {
+        "id": "invalid" if failure == "invalid-id" else str(ObjectId())
+    }
+    if failure == "json":
+        response.json.side_effect = ValueError("invalid JSON")
+    post = Mock(return_value=response)
+    if failure == "timeout":
+        post.side_effect = requests.Timeout("timeout")
+    monkeypatch.setattr(service.requests, "post", post)
+    page = upload(client, image_file())
+    assert page.status_code == 503
+    assert b"temporarily unavailable" in page.data
+    assert b"/foods/new" in page.data
+    assert db.scans.count_documents({}) == 0

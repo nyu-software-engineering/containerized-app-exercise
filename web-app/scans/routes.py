@@ -1,4 +1,4 @@
-"""Photo submission and scan activity."""
+"""Photo submission, scan confirmation and the ML activity page."""
 
 from flask import (
     Blueprint,
@@ -26,6 +26,7 @@ MESSAGES = {
     "bad_date": "Some of the detected dates are invalid.",
     "blurry": "Some text was unclear. Check the package before saving.",
 }
+UNAVAILABLE = "The recognition service is temporarily unavailable. Try again or add food manually."
 
 
 @scans.route("/new", methods=["GET", "POST"])
@@ -34,18 +35,24 @@ def capture():
     if request.method == "GET":
         return render_template("capture.html")
     try:
-        _, photo = service.validate_photo(request.files.get("photo"))
+        content, photo = service.validate_photo(request.files.get("photo"))
     except ValueError as error:
         return render_template("capture.html", error=str(error)), 400
 
-    if not current_app.config["MOCK_OCR"]:
-        return (
-            render_template(
-                "capture.html", error="Enable demo OCR or add food manually."
-            ),
-            503,
-        )
-    scan_id = service.create_demo_scan(get_db(), photo)
+    db = get_db()
+    if current_app.config["MOCK_OCR"]:
+        scan_id = service.create_demo_scan(db, photo)
+    else:
+        try:
+            scan_id = service.scan_with_ml(
+                current_app.config["ML_URL"], content, photo["format"]
+            )
+        except service.ScanUnavailable as error:
+            current_app.logger.warning("OCR unavailable: %s", error)
+            return render_template("capture.html", error=UNAVAILABLE), 503
+        if service.get_scan(db, scan_id) is None:
+            current_app.logger.warning("ML did not store scan %s", scan_id)
+            return render_template("capture.html", error=UNAVAILABLE), 503
     return redirect(url_for("scans.confirm", scan_id=scan_id), code=303)
 
 
