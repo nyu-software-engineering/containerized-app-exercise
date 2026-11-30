@@ -11,7 +11,8 @@ preview and submit the photo. The confirmation page shows the example OCR
 result and fills in the date when there is one eligible candidate.
 
 If several dates are recognized, use **Use date** next to an eligible date to
-fill the date and label while keeping the other fields you have already entered.
+fill the date and label immediately. The page keeps your unsaved details,
+focuses the date field, and waits for you to choose **Save food**.
 Production dates are shown for reference. You can also enter a date manually.
 
 Check the package, enter the food details, and choose **Save food**. You can
