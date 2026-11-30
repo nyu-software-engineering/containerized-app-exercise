@@ -4,6 +4,7 @@ import gridfs
 from pymongo import MongoClient
 
 from pages import pages
+from api import api
 
 
 def create_app(test_config=None, mongo_client=None):
@@ -13,7 +14,7 @@ def create_app(test_config=None, mongo_client=None):
 
     app.config.from_mapping(
         MONGO_URI=os.environ.get("MONGO_URI", "mongodb://localhost:27017"),
-        MONGO_DB=os.environ.get("MONGO_DB", "filler_coach"),
+        MONGO_DB=os.environ.get("MONGO_DB_NAME", "filler_word_coach"),
         MAX_CONTENT_LENGTH=16 * 1024 * 1024,  # 16 MB limit for file uploads
     )
 
@@ -26,5 +27,10 @@ def create_app(test_config=None, mongo_client=None):
     app.fs = gridfs.GridFS(app.db)
 
     app.register_blueprint(pages)
+    app.register_blueprint(api)
+
+    @app.errorhandler(413)
+    def too_large(_error):
+        return {"error": "File is too large. (max 16 MB)"}, 413
 
     return app
