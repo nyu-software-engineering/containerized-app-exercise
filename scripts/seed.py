@@ -29,13 +29,13 @@ NORMAL_WORDS = (
 
 def build_session(index, total, now, rng):
     progress = index / max(total - 1, 1)
-    target_rate = 9.0 - 6.0 * progress + rng.uniform(-0.6, 0.6) 
+    target_rate = 9.0 - 6.0 * progress + rng.uniform(-0.6, 0.6)
     target_wpm = rng.randint(125, 160)
     minutes = rng.uniform(2.0, 4.0)
 
     n_normal = int(target_wpm * minutes)
     n_fillers = max(1, round(target_rate * minutes))
-    base = 60 / target_wpm  
+    base = 60 / target_wpm
 
     tokens = [(NORMAL_WORDS[i % len(NORMAL_WORDS)], False) for i in range(n_normal)]
     filler_counts = {}

@@ -42,6 +42,6 @@ def get_session(session_id):
 
 @api.get("/stats")
 def get_stats():
-    """"Get overall statistics across all sessions"""
+    """ "Get overall statistics across all sessions"""
     stats = session_store.get_stats(current_app.db)
     return jsonify(stats), 200
