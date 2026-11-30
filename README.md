@@ -1,5 +1,6 @@
 ![Lint](https://github.com/sing1179/containerized-app-exercise-vdyl/actions/workflows/lint.yml/badge.svg)
 ![Web app](https://github.com/sing1179/containerized-app-exercise-vdyl/actions/workflows/web-app.yml/badge.svg)
+![ML client](https://github.com/sing1179/containerized-app-exercise-vdyl/actions/workflows/ml-client.yml/badge.svg)
 
 # Rate My Desk
 Take a photo of your desk and find out how messy it really is. The machine learning client spots the objects on your desk with YOLOv8 and turns the clutter into a score and a tier, from spotless to disaster.
