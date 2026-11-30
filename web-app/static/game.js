@@ -1,17 +1,14 @@
-// Welcome screen elements
 const playButton = document.getElementById("play-button");
 const welcomeScreen = document.getElementById("welcome-screen");
 const cameraScreen = document.getElementById("camera-screen");
 const webcam = document.getElementById("webcam");
 const cameraError = document.getElementById("camera-error");
 
-// Countdown elements
 const countdownOverlay = document.getElementById("countdown-overlay");
 const countdownNumber = document.getElementById("countdown-number");
 const gameHeading = document.getElementById("game-heading");
 const gameInstruction = document.getElementById("game-instruction");
 
-// Gameplay elements
 const gameStats = document.getElementById("game-stats");
 const scoreDisplay = document.getElementById("score");
 const roundCounter = document.getElementById("round-counter");
@@ -23,27 +20,50 @@ const timerDots = document.querySelectorAll(".timer-dot");
 const gameFeedback = document.getElementById("game-feedback");
 const captureCanvas = document.getElementById("capture-canvas");
 
-// Game settings
-const TOTAL_ROUNDS = 5;
 const ROUND_TIME = 3;
 
-const gestures = [
-    "Raise both hands",
-    "Raise your left hand",
-    "Raise your right hand",
-    "Make a T-pose",
-    "Touch your head",
-    "Touch your nose"
-];
+const gestureLabels = {
+    open_palm: "Show an open palm",
+    fist: "Make a fist",
+    thumbs_up: "Give a thumbs up",
+    peace_sign: "Make a peace sign",
+    pointing: "Point your index finger",
+    finger_gun: "Make a finger gun",
+    rock_horns: "Make rock horns",
+    three_fingers: "Hold up three fingers",
+    shaka: "Make a shaka sign",
+    pinky_up: "Raise your pinky"
+};
 
-// Game state
 let cameraStream = null;
-let score = 0;
+let gameId = null;
+let totalRounds = 5;
 let currentRound = 0;
-let selectedGestures = [];
-let capturedImages = [];
+let score = 0;
+let bestScore = 0;
 
 playButton.addEventListener("click", startCamera);
+
+async function apiRequest(url, options = {}) {
+    const response = await fetch(url, options);
+    const data = await response.json();
+
+    if (!response.ok) {
+        throw new Error(data.error || "Request failed.");
+    }
+
+    return data;
+}
+
+function postJSON(url, data) {
+    return apiRequest(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    });
+}
 
 // Request webcam permission
 async function startCamera() {
@@ -63,6 +83,7 @@ async function startCamera() {
 
         await webcam.play();
         await startCountdown();
+        await startGame();
 
     } catch (error) {
         stopCamera();
@@ -70,8 +91,7 @@ async function startCamera() {
         cameraScreen.classList.add("hidden");
         welcomeScreen.classList.remove("hidden");
 
-        cameraError.textContent =
-            "Unable to start the game. Please check your camera permissions.";
+        cameraError.textContent = error.message;
 
         console.error(error);
 
@@ -80,7 +100,6 @@ async function startCamera() {
     }
 }
 
-// Stop webcam access
 function stopCamera() {
     if (cameraStream) {
         cameraStream.getTracks().forEach(track => track.stop());
@@ -89,16 +108,21 @@ function stopCamera() {
     }
 }
 
-// Wait for a specified amount of time
+// Delay helper
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// Starting countdown
 async function startCountdown() {
+    gameStats.classList.add("hidden");
+    roundProgress.classList.add("hidden");
+    gestureCommand.classList.add("hidden");
+    roundTimer.classList.add("hidden");
+
+    gameFeedback.textContent = "";
     gameHeading.textContent = "Get Ready!";
     gameInstruction.textContent =
-        "Make sure your upper body is visible.";
+        "Make sure your hand is clearly visible.";
 
     countdownOverlay.classList.remove("hidden");
 
@@ -117,30 +141,15 @@ async function startCountdown() {
     await sleep(700);
 
     countdownOverlay.classList.add("hidden");
-
-    await startGame();
 }
 
-// Randomly select five unique gestures
-function selectGestures() {
-    const shuffled = [...gestures];
-
-    for (let i = shuffled.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-
-        [shuffled[i], shuffled[j]] =
-            [shuffled[j], shuffled[i]];
-    }
-
-    return shuffled.slice(0, TOTAL_ROUNDS);
-}
-
-// Initialize gameplay
 async function startGame() {
+    const data = await postJSON("/api/game/start", {});
+
+    gameId = data.game_id;
+    totalRounds = data.max_rounds;
+    bestScore = data.best_score;
     score = 0;
-    currentRound = 0;
-    capturedImages = [];
-    selectedGestures = selectGestures();
 
     scoreDisplay.textContent = score;
 
@@ -149,36 +158,122 @@ async function startGame() {
     gestureCommand.classList.remove("hidden");
     roundTimer.classList.remove("hidden");
 
-    gameHeading.textContent = "Simon Says...";
-
-    // Automatically play all five rounds
-    for (let round = 0; round < TOTAL_ROUNDS; round++) {
-        currentRound = round + 1;
-
-        await playRound(selectedGestures[round]);
+    for (let round = 0; round < totalRounds; round++) {
+        await startRound();
     }
 
     endGame();
 }
 
-// Play an individual round
-async function playRound(gesture) {
-    roundCounter.textContent =
-        `${currentRound}/${TOTAL_ROUNDS}`;
+async function startRound() {
+    const data = await postJSON("/api/round/start", {
+        game_id: gameId
+    });
 
-    gestureCommand.textContent = `${gesture}!`;
-    gameFeedback.textContent = "";
+    if (data.game_over) {
+        bestScore = data.best_score;
+        return;
+    }
+
+    currentRound = data.round;
+    score = data.score;
+
+    scoreDisplay.textContent = score;
+    roundCounter.textContent =
+        `${currentRound}/${totalRounds}`;
 
     updateRoundProgress();
 
-    // Three-second round countdown
+    gameFeedback.textContent = "";
+    gestureCommand.textContent = "";
+    gameHeading.textContent = `Round ${currentRound}`;
+    gameInstruction.textContent = "Get ready!";
+
+    await sleep(1000);
+
+    let roundOver = false;
+
+    while (!roundOver) {
+        const result = await playInstruction();
+
+        roundOver = result.round_over;
+    }
+
+    await sleep(1500);
+}
+
+async function playInstruction() {
+    const instruction = await apiRequest(
+        `/api/instruction?game_id=${encodeURIComponent(gameId)}`
+    );
+
+    gameHeading.textContent = instruction.simon_says
+        ? "Simon Says..."
+        : "Your command:";
+
+    gestureCommand.textContent =
+        `${gestureLabels[instruction.gesture]}!`;
+
+    gameFeedback.textContent = "";
+    gameFeedback.style.color = "white";
+
+    await runRoundTimer();
+
+    let result = await recognizeGesture();
+
+    while (result.retry) {
+        gameFeedback.textContent =
+            "Gesture unclear. Try again!";
+
+        gameFeedback.style.color = "#fde047";
+
+        await sleep(700);
+        await runRoundTimer();
+
+        result = await recognizeGesture();
+    }
+
+    if (result.inconclusive) {
+        gameFeedback.textContent = "Instruction skipped.";
+        gameFeedback.style.color = "#fde047";
+
+        await sleep(1000);
+
+        return result;
+    }
+
+    score = result.score;
+    bestScore = result.best_score;
+
+    scoreDisplay.textContent = score;
+
+    if (result.correct) {
+        gameFeedback.textContent = "Correct! +1";
+        gameFeedback.style.color = "#86efac";
+    } else {
+        gameFeedback.textContent = "Incorrect! Round over.";
+        gameFeedback.style.color = "#fca5a5";
+    }
+
+    const detected = result.detected_gesture;
+
+    gameInstruction.textContent =
+        detected === "no_hand"
+            ? "Detected: No hand"
+            : `Detected: ${detected.replaceAll("_", " ")}`;
+
+    await sleep(1000);
+
+    return result;
+}
+
+async function runRoundTimer() {
     for (let time = ROUND_TIME; time > 0; time--) {
         gameInstruction.textContent =
             `${time} second${time === 1 ? "" : "s"} left!`;
 
         updateTimerDots(time);
 
-        // Pulse the webcam border
         webcam.classList.remove("border-pulse");
         void webcam.offsetWidth;
         webcam.classList.add("border-pulse");
@@ -189,45 +284,9 @@ async function playRound(gesture) {
     updateTimerDots(0);
     webcam.classList.remove("border-pulse");
 
-    // Capture the player's gesture
-    const image = captureImage();
-
-    capturedImages.push({
-        round: currentRound,
-        gesture: gesture,
-        image: image
-    });
-
-    gameInstruction.textContent = "Image captured!";
-
-    // Temporary pause before the next round
-    await sleep(1000);
+    gameInstruction.textContent = "Recognizing gesture...";
 }
 
-// Update the five-round progress bar
-function updateRoundProgress() {
-    roundSegments.forEach((segment, index) => {
-        segment.classList.remove("active", "completed");
-
-        if (index < currentRound - 1) {
-            segment.classList.add("completed");
-        } else if (index === currentRound - 1) {
-            segment.classList.add("active");
-        }
-    });
-}
-
-// Update the three countdown dots
-function updateTimerDots(timeRemaining) {
-    timerDots.forEach((dot, index) => {
-        dot.classList.toggle(
-            "inactive",
-            index >= timeRemaining
-        );
-    });
-}
-
-// Capture a still image from the webcam
 function captureImage() {
     captureCanvas.width = webcam.videoWidth;
     captureCanvas.height = webcam.videoHeight;
@@ -242,13 +301,58 @@ function captureImage() {
         captureCanvas.height
     );
 
-    return captureCanvas.toDataURL("image/jpeg", 0.8);
+    return new Promise((resolve, reject) => {
+        captureCanvas.toBlob(blob => {
+            if (blob) {
+                resolve(blob);
+            } else {
+                reject(new Error("Image capture failed."));
+            }
+        }, "image/jpeg", 0.8);
+    });
 }
 
-// Finish the game
+async function recognizeGesture() {
+    const image = await captureImage();
+
+    const formData = new FormData();
+
+    formData.append("game_id", gameId);
+    formData.append("image", image, "capture.jpg");
+
+    return apiRequest("/api/recognize", {
+        method: "POST",
+        body: formData
+    });
+}
+
+function updateRoundProgress() {
+    roundSegments.forEach((segment, index) => {
+        segment.classList.remove("active", "completed");
+
+        if (index < currentRound - 1) {
+            segment.classList.add("completed");
+        } else if (index === currentRound - 1) {
+            segment.classList.add("active");
+        }
+    });
+}
+
+function updateTimerDots(timeRemaining) {
+    timerDots.forEach((dot, index) => {
+        dot.classList.toggle(
+            "inactive",
+            index >= timeRemaining
+        );
+    });
+}
+
 function endGame() {
     gameHeading.textContent = "Game Complete!";
-    gameInstruction.textContent = "All five rounds completed.";
+    gameInstruction.textContent =
+        `Your best score was ${bestScore}!`;
+
+    gameFeedback.textContent = "";
 
     gestureCommand.classList.add("hidden");
     roundTimer.classList.add("hidden");
@@ -259,11 +363,6 @@ function endGame() {
     });
 
     stopCamera();
-
-    console.log(
-        `Successfully captured ${capturedImages.length} images.`
-    );
 }
 
-// Release the webcam when leaving the website
 window.addEventListener("pagehide", stopCamera);
