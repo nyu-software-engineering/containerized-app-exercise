@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-heading">
   <div><h1>Scan activity</h1><p>Up to 50 recent scans and their recognition results.</p></div>
+  <a class="button" href="{{ url_for('scans.capture') }}">Scan a photo</a>
 </div>
 {% if records %}
   <ul class="scan-list">

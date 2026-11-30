@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Inventory{% endblock %} | ExpiryMate</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='forms.js') }}" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -13,11 +14,13 @@
       <a class="brand" href="{{ url_for('inventory.index') }}">Expiry<span>Mate</span></a>
       <nav aria-label="Main navigation">
         <a href="{{ url_for('inventory.index') }}"{% if request.blueprint == 'inventory' %} aria-current="page"{% endif %}>Inventory</a>
+        <a href="{{ url_for('scans.capture') }}"{% if request.endpoint in ('scans.capture', 'scans.confirm') %} aria-current="page"{% endif %}>Scan a photo</a>
         <a href="{{ url_for('scans.activity') }}"{% if request.endpoint == 'scans.activity' %} aria-current="page"{% endif %}>Scan activity</a>
       </nav>
     </div>
   </header>
   <main class="shell main" id="main">
+    {% if config.MOCK_OCR %}<p class="demo-note">Demo mode · Scans return an example date.</p>{% endif %}
     {% for category, message in get_flashed_messages(with_categories=true) %}
       <p class="notice {{ category }}" role="status">{{ message }}</p>
     {% endfor %}
