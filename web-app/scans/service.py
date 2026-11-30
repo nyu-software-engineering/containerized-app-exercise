@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 
+import requests
 from PIL import Image
 
 from inventory.repository import object_id
@@ -12,6 +13,10 @@ IMAGE_TYPES = {
     "JPEG": ("package.jpg", "image/jpeg"),
     "PNG": ("package.png", "image/png"),
 }
+
+
+class ScanUnavailable(Exception):
+    """The ML service did not return a usable scan ID."""
 
 
 def validate_photo(photo):
@@ -38,6 +43,26 @@ def validate_photo(photo):
             }
     except (OSError, SyntaxError, Image.DecompressionBombError) as error:
         raise ValueError("Choose a readable JPEG or PNG photo.") from error
+
+
+def scan_with_ml(base_url, content, image_format):
+    """Send a photo using A's multipart contract and return the stored scan ID."""
+    name, mimetype = IMAGE_TYPES[image_format]
+    try:
+        reply = requests.post(
+            f"{base_url.rstrip('/')}/scan",
+            files={"photo": (name, content, mimetype)},
+            timeout=30,
+            allow_redirects=False,
+        )
+        if reply.status_code != 200:
+            raise ScanUnavailable(f"ML returned HTTP {reply.status_code}")
+        key = object_id(reply.json()["id"])
+    except (requests.RequestException, KeyError, TypeError, ValueError) as error:
+        raise ScanUnavailable("ML request failed or returned invalid JSON") from error
+    if key is None:
+        raise ScanUnavailable("ML response did not have a valid scan ID")
+    return str(key)
 
 
 def create_demo_scan(db, photo):

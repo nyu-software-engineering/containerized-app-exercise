@@ -21,3 +21,14 @@ a food to Inventory. Submitting the same scan again keeps one inventory entry.
 
 Open **Scan activity** to see recent scans and their original recognition
 results, including the text and dates returned for a demo photo.
+
+## Connect the OCR service
+
+Set `MOCK_OCR=0` in `.env` and run `docker compose --profile full up --build -d`
+from the repository root. Web sends the image to the ML service as the
+multipart field `photo` at `ML_URL/scan`. Compose uses `http://ml:8000` as
+the default ML URL and gives both services the same MongoDB configuration.
+
+ML stores its result in the shared `scans` collection and returns its ID.
+Web opens that stored result for review. If the request fails or the scan
+cannot be found, the upload page offers manual food entry.
