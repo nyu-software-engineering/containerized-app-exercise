@@ -3,23 +3,50 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Simon Says Camera Challenge</title>
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
 </head>
+
 <body>
 
     <section id="welcome-screen" class="screen">
+
         <h1>LET'S PLAY<br><span>SIMON SAYS!</span></h1>
 
         <p>Follow the commands. Strike a pose.</p>
 
+        <div class="player-input-container">
+            <label for="player-name">Player Name</label>
+
+            <input
+                type="text"
+                id="player-name"
+                placeholder="Enter your name (optional)"
+                maxlength="30"
+                autocomplete="off"
+            >
+        </div>
+
         <button id="play-button">PLAY</button>
+
+        <div class="high-score-display">
+            🏆 All-Time High Score:
+            <span id="welcome-high-score">—</span>
+        </div>
+
+        <a href="{{ url_for('dashboard') }}" class="secondary-button">
+            View Game History
+        </a>
 
         <p class="game-info">5 Rounds • Camera Required</p>
 
         <p id="camera-error" role="alert"></p>
+
     </section>
+
 
     <section id="camera-screen" class="screen hidden">
 
@@ -28,6 +55,11 @@
             <div class="stat">
                 <span class="stat-label">SCORE</span>
                 <span id="score">0</span>
+            </div>
+
+            <div class="stat">
+                <span class="stat-label">BEST SCORE</span>
+                <span id="best-score">0</span>
             </div>
 
             <div class="stat">
@@ -61,7 +93,6 @@
 
         </div>
 
-
         <div id="round-timer" class="hidden">
             <div class="timer-dot"></div>
             <div class="timer-dot"></div>
@@ -69,10 +100,56 @@
         </div>
 
         <p id="game-instruction">
-            Make sure your upper body is visible.
+            Make sure your hand is clearly visible.
         </p>
 
         <p id="game-feedback" role="status"></p>
+
+    </section>
+
+    <section id="results-screen" class="screen hidden">
+
+        <div class="results-trophy">🏆</div>
+
+        <h1>GAME<br><span>COMPLETE!</span></h1>
+
+        <p id="results-player"></p>
+
+        <div class="final-score-container">
+
+            <span class="final-score-label">
+                YOUR BEST SCORE
+            </span>
+
+            <span id="final-best-score">0</span>
+
+        </div>
+
+        <p id="new-high-score" class="hidden">
+            🎉 New All-Time High Score!
+        </p>
+
+        <h2 class="results-heading">Round Breakdown</h2>
+
+        <div id="round-results" class="round-results">
+
+
+        </div>
+
+        <p class="high-score-display">
+            All-Time High Score:
+            <span id="results-high-score">—</span>
+        </p>
+
+        <button id="play-again-button">PLAY AGAIN</button>
+
+        <a href="{{ url_for('dashboard') }}" class="secondary-button">
+            View Game History
+        </a>
+
+        <button id="home-button" class="text-button">
+            Back to Home
+        </button>
 
     </section>
 
