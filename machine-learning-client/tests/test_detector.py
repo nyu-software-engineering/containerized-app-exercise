@@ -118,9 +118,14 @@ FRAME_WIDTH = 640
 FRAME_HEIGHT = 480
 
 
+def plain_frame(width=FRAME_WIDTH, height=FRAME_HEIGHT, value=128):
+    """Return an RGB picture where every pixel has the same value."""
+    return np.full((height, width, 3), value, dtype=np.uint8)
+
+
 def blank_frame(width=FRAME_WIDTH, height=FRAME_HEIGHT):
     """Return an all-black RGB picture."""
-    return np.zeros((height, width, 3), dtype=np.uint8)
+    return plain_frame(width, height, value=0)
 
 
 def face_with_eyes(left_eye, right_eye, width=FRAME_WIDTH, height=FRAME_HEIGHT):
@@ -165,6 +170,115 @@ class TestEyePoints:
         assert detector.eye_points(landmarks, (1, 0), 10, 10)[0] == (10.0, 10.0)
 
 
+class TestPrepareImage:
+    """prepare_image() makes sure the detector always gets an RGB picture."""
+
+    def test_rgb_picture_is_returned_unchanged(self):
+        """A normal frame is passed through without a copy."""
+        image = plain_frame(8, 6)
+        assert detector.prepare_image(image) is image
+
+    def test_grey_picture_gets_three_channels(self):
+        """Each grey value is repeated for red, green and blue."""
+        grey = np.array([[0, 100], [200, 255]], dtype=np.uint8)
+        result = detector.prepare_image(grey)
+        assert result.shape == (2, 2, 3)
+        assert result[0, 1].tolist() == [100, 100, 100]
+
+    def test_single_channel_picture_gets_three_channels(self):
+        """Shape (height, width, 1) is treated like a grey picture."""
+        grey = np.full((6, 8, 1), 77, dtype=np.uint8)
+        result = detector.prepare_image(grey)
+        assert result.shape == (6, 8, 3)
+        assert result[3, 3].tolist() == [77, 77, 77]
+
+    def test_rgba_picture_loses_its_alpha_channel(self):
+        """Only red, green and blue are kept."""
+        rgba = np.zeros((6, 8, 4), dtype=np.uint8)
+        rgba[:, :, 0] = 10
+        rgba[:, :, 3] = 255
+        result = detector.prepare_image(rgba)
+        assert result.shape == (6, 8, 3)
+        assert result[0, 0].tolist() == [10, 0, 0]
+
+    def test_other_number_types_become_bytes(self):
+        """Values are cut off at 0 and 255 and stored as whole bytes."""
+        image = np.array([[[-5.0, 100.7, 300.0]]])
+        result = detector.prepare_image(image)
+        assert result.dtype == np.uint8
+        assert result[0, 0].tolist() == [0, 100, 255]
+
+    def test_nested_lists_are_accepted(self):
+        """A picture given as plain lists is converted too."""
+        result = detector.prepare_image([[[1, 2, 3], [4, 5, 6]]])
+        assert result.shape == (1, 2, 3)
+        assert result.dtype == np.uint8
+
+    @pytest.mark.parametrize(
+        "not_a_picture",
+        [
+            None,
+            "a string",
+            42,
+            np.zeros((0, 0, 3), dtype=np.uint8),
+            np.zeros((6, 8, 2), dtype=np.uint8),
+            np.zeros((6, 8, 5), dtype=np.uint8),
+            np.zeros((2, 6, 8, 3), dtype=np.uint8),
+            np.zeros(10, dtype=np.uint8),
+        ],
+        ids=[
+            "none",
+            "text",
+            "single number",
+            "empty",
+            "two channels",
+            "five channels",
+            "four dimensions",
+            "one dimension",
+        ],
+    )
+    def test_things_that_are_not_pictures_are_rejected(self, not_a_picture):
+        """Anything that cannot be an image raises ValueError."""
+        with pytest.raises(ValueError):
+            detector.prepare_image(not_a_picture)
+
+
+class TestBrightness:
+    """brightness() and is_too_dark() measure how much light a frame has."""
+
+    def test_black_frame_is_zero(self):
+        """An all-black picture has no brightness."""
+        assert detector.brightness(blank_frame()) == 0.0
+
+    def test_white_frame_is_255(self):
+        """An all-white picture is as bright as it gets."""
+        assert detector.brightness(plain_frame(value=255)) == 255.0
+
+    def test_average_of_all_pixels(self):
+        """Half black and half white averages to the middle."""
+        image = blank_frame(4, 2)
+        image[:, :2] = 255
+        assert detector.brightness(image) == pytest.approx(127.5)
+
+    def test_dark_frame_is_too_dark(self):
+        """A frame under the limit is too dark."""
+        assert detector.is_too_dark(plain_frame(value=detector.DARK_BRIGHTNESS - 1))
+
+    def test_frame_on_the_limit_is_not_too_dark(self):
+        """Only a frame below the limit counts as too dark."""
+        assert not detector.is_too_dark(plain_frame(value=detector.DARK_BRIGHTNESS))
+
+    def test_limit_can_be_changed(self):
+        """The same frame is too dark for a stricter limit."""
+        assert detector.is_too_dark(plain_frame(value=100), limit=120)
+
+    def test_one_bright_spot_does_not_light_a_dark_frame(self):
+        """A small light in a black room is still too dark."""
+        image = blank_frame()
+        image[:10, :10] = 255
+        assert detector.is_too_dark(image)
+
+
 class TestAnalyzeEyes:
     """analyze_eyes() is what the ML service calls for every frame."""
 
@@ -174,7 +288,12 @@ class TestAnalyzeEyes:
             eye_in_frame(OPEN_EYE, 350, 200), eye_in_frame(OPEN_EYE, 200, 200)
         )
         result = detector.analyze_eyes(blank_frame(), finder_returning(face))
-        assert result == {"face_found": True, "eyes_open": True, "ear": 0.3333}
+        assert result == {
+            "face_found": True,
+            "eyes_open": True,
+            "ear": 0.3333,
+            "reason": "ok",
+        }
 
     def test_closed_eyes(self):
         """Two closed eyes are reported as a face with closed eyes."""
@@ -182,7 +301,12 @@ class TestAnalyzeEyes:
             eye_in_frame(CLOSED_EYE, 350, 200), eye_in_frame(CLOSED_EYE, 200, 200)
         )
         result = detector.analyze_eyes(blank_frame(), finder_returning(face))
-        assert result == {"face_found": True, "eyes_open": False, "ear": 0.0}
+        assert result == {
+            "face_found": True,
+            "eyes_open": False,
+            "ear": 0.0,
+            "reason": "ok",
+        }
 
     def test_half_open_eyes_count_as_closed(self):
         """A ratio of 1/6 is under the default threshold of 0.2."""
@@ -240,21 +364,81 @@ class TestAnalyzeEyes:
 
     def test_no_face(self):
         """With no face in the frame nothing is counted as a blink."""
+        result = detector.analyze_eyes(plain_frame(), finder_returning(None))
+        assert result == {
+            "face_found": False,
+            "eyes_open": True,
+            "ear": None,
+            "reason": "no_face",
+        }
+
+    def test_no_face_in_a_dark_frame_is_too_dark(self):
+        """A black frame with no face says the problem is the light."""
         result = detector.analyze_eyes(blank_frame(), finder_returning(None))
-        assert result == {"face_found": False, "eyes_open": True, "ear": None}
+        assert result == {
+            "face_found": False,
+            "eyes_open": True,
+            "ear": None,
+            "reason": "too_dark",
+        }
+
+    def test_face_found_in_a_dark_frame_is_still_used(self):
+        """Darkness only matters when the face could not be found."""
+        face = face_with_eyes(
+            eye_in_frame(OPEN_EYE, 350, 200), eye_in_frame(OPEN_EYE, 200, 200)
+        )
+        result = detector.analyze_eyes(blank_frame(), finder_returning(face))
+        assert result["face_found"] is True
+        assert result["reason"] == "ok"
 
     def test_too_few_points_is_no_face(self):
         """A short list of points cannot hold both eyes, so it is not a face."""
         result = detector.analyze_eyes(
-            blank_frame(), finder_returning([(0.5, 0.5)] * 100)
+            plain_frame(), finder_returning([(0.5, 0.5)] * 100)
         )
         assert result["face_found"] is False
+        assert result["reason"] == "no_face"
 
     def test_eye_with_no_width_is_no_face(self):
         """If every point lands on one spot the eye cannot be measured."""
         face = [(0.5, 0.5)] * FACE_POINT_COUNT
-        result = detector.analyze_eyes(blank_frame(), finder_returning(face))
-        assert result == {"face_found": False, "eyes_open": True, "ear": None}
+        result = detector.analyze_eyes(plain_frame(), finder_returning(face))
+        assert result["face_found"] is False
+        assert result["reason"] == "no_face"
+
+    @pytest.mark.parametrize("not_a_picture", [None, "a string", np.zeros(10)])
+    def test_bad_image_is_reported_not_raised(self, not_a_picture):
+        """Something that is not a picture gives a result instead of a crash."""
+        result = detector.analyze_eyes(not_a_picture, finder_returning(None))
+        assert result == {
+            "face_found": False,
+            "eyes_open": True,
+            "ear": None,
+            "reason": "bad_image",
+        }
+
+    def test_bad_image_never_reaches_the_finder(self):
+        """MediaPipe is not asked to look at something that is not a picture."""
+        seen = []
+        detector.analyze_eyes(None, seen.append)
+        assert not seen
+
+    def test_grey_frame_is_analyzed(self):
+        """A grey frame is converted and its size still comes out right."""
+        face = face_with_eyes(
+            eye_in_frame(OPEN_EYE, 350, 200), eye_in_frame(OPEN_EYE, 200, 200)
+        )
+        grey = np.full((FRAME_HEIGHT, FRAME_WIDTH), 128, dtype=np.uint8)
+        seen = []
+
+        def finder(picture):
+            seen.append(picture)
+            return face
+
+        result = detector.analyze_eyes(grey, finder)
+
+        assert seen[0].shape == (FRAME_HEIGHT, FRAME_WIDTH, 3)
+        assert result["ear"] == pytest.approx(1 / 3, abs=1e-4)
 
     def test_finder_gets_the_image(self):
         """The picture is handed to the landmark finder unchanged."""
@@ -388,6 +572,31 @@ class TestGetLandmarker:
         assert len(created) == 1
 
 
+class TestLoadPhoto:
+    """load_photo() reads a photo from disk for the command line."""
+
+    def test_returns_an_rgb_array(self, tmp_path):
+        """A saved picture comes back with its size and three channels."""
+        path = tmp_path / "photo.png"
+        detector.Image.new("RGB", (8, 6), (10, 20, 30)).save(path)
+
+        image = detector.load_photo(path)
+
+        assert image.shape == (6, 8, 3)
+        assert image[0, 0].tolist() == [10, 20, 30]
+
+    def test_grey_photo_is_converted_to_rgb(self, tmp_path):
+        """A black-and-white file still gives three channels."""
+        path = tmp_path / "grey.png"
+        detector.Image.new("L", (8, 6), 50).save(path)
+
+        assert detector.load_photo(path).shape == (6, 8, 3)
+
+    def test_missing_file_gives_none(self, tmp_path):
+        """A path with nothing at it is not an error."""
+        assert detector.load_photo(tmp_path / "nobody.jpg") is None
+
+
 class TestMain:
     """main() is what `python detector.py photo.jpg` runs."""
 
@@ -405,6 +614,38 @@ class TestMain:
         assert len(lines) == 2
         assert lines[0].startswith(photos[0])
         assert "'face_found': False" in lines[0]
+
+    def test_missing_photo_prints_a_message_not_a_traceback(self, tmp_path, capsys):
+        """A photo that is not there is reported and the exit code is 1."""
+        missing = str(tmp_path / "nobody.jpg")
+
+        assert detector.main([missing]) == 1
+
+        out = capsys.readouterr().out
+        assert missing in out
+        assert "could not open" in out
+
+    def test_file_that_is_not_a_picture_is_reported(self, tmp_path, capsys):
+        """A text file named like a photo is reported the same way."""
+        fake = tmp_path / "notes.jpg"
+        fake.write_text("this is not a photo")
+
+        assert detector.main([str(fake)]) == 1
+        assert "could not open" in capsys.readouterr().out
+
+    def test_good_photos_are_still_checked_after_a_bad_one(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """One unreadable file does not stop the rest of the list."""
+        monkeypatch.setattr(detector, "find_face_landmarks", finder_returning(None))
+        good = tmp_path / "good.png"
+        detector.Image.new("RGB", (8, 6), (200, 200, 200)).save(good)
+
+        assert detector.main([str(tmp_path / "missing.jpg"), str(good)]) == 1
+
+        lines = capsys.readouterr().out.splitlines()
+        assert "could not open" in lines[0]
+        assert "'reason': 'no_face'" in lines[1]
 
     def test_no_photo_prints_how_to_use_it(self, capsys):
         """Without a photo the usage line is printed and the exit code is 2."""
@@ -454,4 +695,5 @@ class TestServiceUsesDetector:
         ).get_json()
 
         assert reply["face_found"] is False
+        assert reply["eyes_open"] is True
         assert reply["blink_count"] == 0

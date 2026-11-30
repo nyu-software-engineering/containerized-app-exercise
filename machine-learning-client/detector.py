@@ -10,6 +10,10 @@ How it works:
    further from the camera, because height and width scale together.
 4. If the average ratio of both eyes is under the threshold, the eyes are closed.
 
+Every result carries a "reason" that says why a face was or was not found:
+"ok", "no_face", "too_dark" or "bad_image". The game can use it to tell
+the player what to fix, for example to turn on a light.
+
 The face model is a separate file. Run `python face_model.py` once to get it.
 
 To try the detector on a photo of a face:
@@ -36,6 +40,15 @@ RIGHT_EYE = (33, 160, 158, 133, 153, 144)
 LEFT_EYE = (362, 385, 387, 263, 373, 380)
 # Below this average ratio the eyes count as closed.
 CLOSED_EAR_THRESHOLD = 0.2
+# Pixels go from 0 (black) to 255 (white). A frame with no face whose
+# average is under this is treated as too dark to see a face in.
+DARK_BRIGHTNESS = 40
+
+# The values a result's "reason" can take.
+REASON_OK = "ok"
+REASON_NO_FACE = "no_face"
+REASON_TOO_DARK = "too_dark"
+REASON_BAD_IMAGE = "bad_image"
 
 # One landmarker is shared by every request, so only one thread may use it at a time.
 _DETECT_LOCK = threading.Lock()
@@ -126,15 +139,68 @@ def eye_points(landmarks, indexes, width, height):
     return [(landmarks[i][0] * width, landmarks[i][1] * height) for i in indexes]
 
 
-def no_face():
-    """Return the result for a frame where no usable face was found."""
-    return {"face_found": False, "eyes_open": True, "ear": None}
+def prepare_image(image):
+    """Return image as an RGB picture: whole numbers 0-255, shape (height, width, 3).
+
+    A picture that is already in that form is returned unchanged.
+    A grey picture gets three equal colour channels, and the see-through
+    layer of an RGBA picture is dropped. Values outside 0-255 are cut off.
+
+    Raises ValueError if image is not a picture: not numbers, empty,
+    or the wrong number of dimensions or colour channels.
+    """
+    pixels = np.asarray(image)
+    if pixels.dtype.kind not in "uifb":
+        raise ValueError("a picture must be an array of numbers")
+    if pixels.size == 0:
+        raise ValueError("the picture is empty")
+
+    if pixels.ndim == 2:
+        pixels = pixels[:, :, np.newaxis]
+    if pixels.ndim != 3:
+        raise ValueError(f"a picture has 2 or 3 dimensions, got {pixels.ndim}")
+
+    channels = pixels.shape[2]
+    if channels == 1:
+        pixels = np.repeat(pixels, 3, axis=2)
+    elif channels == 4:
+        pixels = pixels[:, :, :3]
+    elif channels != 3:
+        raise ValueError(f"a picture has 1, 3 or 4 colour channels, got {channels}")
+
+    if pixels.dtype != np.uint8:
+        pixels = np.clip(pixels, 0, 255).astype(np.uint8)
+    return pixels
+
+
+def brightness(image):
+    """Return the average pixel value of image, from 0 (black) to 255 (white)."""
+    return float(np.mean(image))
+
+
+def is_too_dark(image, limit=DARK_BRIGHTNESS):
+    """Return True if image is so dark that a face could not be seen in it."""
+    return brightness(image) < limit
+
+
+def no_face(reason=REASON_NO_FACE):
+    """Return the result for a frame where no usable face was found.
+
+    eyes_open stays True so that a frame without a face is never a blink.
+    """
+    return {"face_found": False, "eyes_open": True, "ear": None, "reason": reason}
+
+
+def why_no_face(image):
+    """Return the reason to give when no face was found in image."""
+    return REASON_TOO_DARK if is_too_dark(image) else REASON_NO_FACE
 
 
 def analyze_eyes(image, find_landmarks=None, threshold=CLOSED_EAR_THRESHOLD):
     """Say whether a face is in the frame and whether its eyes are open.
 
-    image is an RGB picture as a numpy array of shape (height, width, 3).
+    image is a picture as a numpy array, normally RGB with shape
+    (height, width, 3). Grey and RGBA pictures are converted first.
     find_landmarks replaces the MediaPipe step, which lets tests run without
     the model. threshold is the eye ratio below which the eyes count as closed.
 
@@ -142,11 +208,21 @@ def analyze_eyes(image, find_landmarks=None, threshold=CLOSED_EAR_THRESHOLD):
       face_found  True if a face was found
       eyes_open   False only when a face was found and its eyes are closed
       ear         the average eye aspect ratio, or None if no face was found
+      reason      "ok", or why no face was found:
+                  "no_face", "too_dark" or "bad_image"
+
+    Anything that is not a picture gives "bad_image" instead of an error,
+    so one broken frame cannot stop a game.
     """
+    try:
+        image = prepare_image(image)
+    except ValueError:
+        return no_face(REASON_BAD_IMAGE)
+
     finder = find_landmarks or find_face_landmarks
     landmarks = finder(image)
     if not landmarks or len(landmarks) <= max(LEFT_EYE + RIGHT_EYE):
-        return no_face()
+        return no_face(why_no_face(image))
 
     height, width = image.shape[:2]
     left_eye = eye_points(landmarks, LEFT_EYE, width, height)
@@ -157,24 +233,43 @@ def analyze_eyes(image, find_landmarks=None, threshold=CLOSED_EAR_THRESHOLD):
     except ValueError:
         return no_face()
 
-    return {"face_found": True, "eyes_open": ear >= threshold, "ear": round(ear, 4)}
+    return {
+        "face_found": True,
+        "eyes_open": ear >= threshold,
+        "ear": round(ear, 4),
+        "reason": REASON_OK,
+    }
+
+
+def load_photo(path):
+    """Return the photo at path as an RGB array, or None if it cannot be opened."""
+    try:
+        with Image.open(path) as photo:
+            return np.asarray(photo.convert("RGB"))
+    except OSError:
+        return None
 
 
 def main(argv=None):
     """Print what the detector sees in each photo named on the command line.
 
-    Returns 0, or 2 if no photo was named.
+    Returns 0 if every photo was read, 1 if any could not be opened,
+    or 2 if no photo was named.
     """
     paths = sys.argv[1:] if argv is None else argv
     if not paths:
         print("usage: python detector.py photo.jpg [more photos]")
         return 2
 
+    exit_code = 0
     for path in paths:
-        with Image.open(path) as photo:
-            image = np.asarray(photo.convert("RGB"))
+        image = load_photo(path)
+        if image is None:
+            print(f"{path}: could not open this file as a picture")
+            exit_code = 1
+            continue
         print(f"{path}: {analyze_eyes(image)}")
-    return 0
+    return exit_code
 
 
 if __name__ == "__main__":
