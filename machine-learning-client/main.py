@@ -12,7 +12,6 @@ import pymongo
 import soundfile as sf
 
 
-
 def connect_to_database():
     """Connect to the TACTILE MongoDB database."""
     mongo_uri = os.getenv("MONGO_URI", "mongodb://localhost:27017/")
@@ -47,22 +46,18 @@ def analyze_audio(audio, sample_rate):
         "rms_energy": float(np.mean(rms)),
     }
 
+
 def detect_transients(audio, sample_rate):
     """Detect individual sound events in an audio recording."""
 
     hop_length = 512
 
     onset_frames = librosa.onset.onset_detect(
-        y=audio,
-        sr=sample_rate,
-        hop_length=hop_length,
-        backtrack=True
+        y=audio, sr=sample_rate, hop_length=hop_length, backtrack=True
     )
 
     onset_times = librosa.frames_to_time(
-        onset_frames,
-        sr=sample_rate,
-        hop_length=hop_length
+        onset_frames, sr=sample_rate, hop_length=hop_length
     )
 
     return onset_times.tolist()
@@ -85,15 +80,11 @@ def extract_percussion_samples(audio, sample_rate, onset_times):
 
         sample = audio[start:end]
 
-        sample = librosa.util.fix_length(
-            sample, size=sample_length
-        )
+        sample = librosa.util.fix_length(sample, size=sample_length)
 
         envelope = np.ones(sample_length)
         fade_start = int(sample_length * 0.65)
-        envelope[fade_start:] = np.linspace(
-            1.0, 0.0, sample_length - fade_start
-        )
+        envelope[fade_start:] = np.linspace(1.0, 0.0, sample_length - fade_start)
 
         sample = sample * envelope
         samples.append((sample, onset_time))
@@ -103,16 +94,16 @@ def extract_percussion_samples(audio, sample_rate, onset_times):
     return samples
 
 
-def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=None, bpm=100):
+def transform_audio(
+    audio, sample_rate, instrument="atmosphere", onset_times=None, bpm=100
+):
     """Transform everyday sounds into musical instrument sounds."""
 
     if instrument == "percussion":
         if onset_times is None:
             onset_times = detect_transients(audio, sample_rate)
 
-        samples = extract_percussion_samples(
-            audio, sample_rate, onset_times
-        )
+        samples = extract_percussion_samples(audio, sample_rate, onset_times)
 
         if not samples:
             return audio
@@ -133,8 +124,7 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
         sample_length = max(len(sample) for sample, _ in samples)
 
         composition_length = max(
-            len(audio),
-            int((max(quantized_times) * sample_rate) + sample_length)
+            len(audio), int((max(quantized_times) * sample_rate) + sample_length)
         )
 
         composition = np.zeros(composition_length)
@@ -145,9 +135,7 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
 
             pitch = [0, 1, -1, 2, 0, -1][index % 6]
 
-            sample = librosa.effects.pitch_shift(
-                sample, sr=sample_rate, n_steps=pitch
-            )
+            sample = librosa.effects.pitch_shift(sample, sr=sample_rate, n_steps=pitch)
 
             # Create musical accents based on beat position.
             step_index = int(round(quantized_times[index] / step_duration))
@@ -164,7 +152,7 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
 
             sample = sample * velocity
             end = min(position + len(sample), len(composition))
-            composition[position:end] += sample[:end - position]
+            composition[position:end] += sample[: end - position]
             # Add a quiet, pitched-down layer on strong beats.
             if subdivision == 0 and beat_in_bar in (0, 2):
                 low_layer = librosa.effects.pitch_shift(
@@ -174,7 +162,7 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
                 low_layer = low_layer * 0.25
 
                 low_end = min(position + len(low_layer), len(composition))
-                composition[position:low_end] += low_layer[:low_end - position]
+                composition[position:low_end] += low_layer[: low_end - position]
 
         transformed_audio = composition
 
@@ -183,9 +171,7 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
         harmonic = librosa.effects.harmonic(audio, margin=3.0)
 
         # Shift the harmonic material down one octave.
-        bass = librosa.effects.pitch_shift(
-            harmonic, sr=sample_rate, n_steps=-12
-        )
+        bass = librosa.effects.pitch_shift(harmonic, sr=sample_rate, n_steps=-12)
 
         # Add warmth and control the peaks.
         bass = np.tanh(bass * 1.5)
@@ -200,13 +186,11 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
             audio,
             fmin=librosa.note_to_hz("C2"),
             fmax=librosa.note_to_hz("C6"),
-            sr=sample_rate
+            sr=sample_rate,
         )
 
         # Keep only pitches that Librosa considers reliable
-        stable_pitches = pitches[
-            voiced_flags & (voiced_probs > 0.7)
-        ]
+        stable_pitches = pitches[voiced_flags & (voiced_probs > 0.7)]
 
         # Use the median detected pitch as the root note
         if len(stable_pitches) > 0:
@@ -223,16 +207,12 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
 
         melody_parts = []
 
-        number_of_notes = max(
-            8, int(np.ceil(len(audio) / note_length))
-        )
+        number_of_notes = max(8, int(np.ceil(len(audio) / note_length)))
 
         for i in range(number_of_notes):
             semitones = notes[i % len(notes)]
 
-            frequency = base_frequency * (
-                2 ** (semitones / 12)
-            )
+            frequency = base_frequency * (2 ** (semitones / 12))
 
             t = np.arange(note_length) / sample_rate
 
@@ -247,21 +227,15 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
             attack_length = int(sample_rate * 0.02)
             release_length = int(sample_rate * 0.08)
 
-            envelope[:attack_length] = np.linspace(
-                0, 1, attack_length
-            )
-            envelope[-release_length:] = np.linspace(
-                1, 0, release_length
-            )
+            envelope[:attack_length] = np.linspace(0, 1, attack_length)
+            envelope[-release_length:] = np.linspace(1, 0, release_length)
 
             note *= envelope
 
             # Add a quiet layer of the original recording
             start = (i * note_length) % len(audio)
-            texture = audio[start:start + note_length]
-            texture = librosa.util.fix_length(
-                texture, size=note_length
-            )
+            texture = audio[start : start + note_length]
+            texture = librosa.util.fix_length(texture, size=note_length)
 
             note += 0.08 * texture
             melody_parts.append(note)
@@ -269,18 +243,14 @@ def transform_audio(audio, sample_rate, instrument="atmosphere", onset_times=Non
         transformed_audio = np.concatenate(melody_parts)
 
     elif instrument == "atmosphere":
-        #extract tonal elements
+        # extract tonal elements
         atmosphere = librosa.effects.harmonic(audio, margin=3.0)
 
-        #stretch sound
-        atmosphere = librosa.effects.time_stretch(
-            atmosphere, rate=0.85
-        )
+        # stretch sound
+        atmosphere = librosa.effects.time_stretch(atmosphere, rate=0.85)
 
-        #preserve original texture
-        original = librosa.util.fix_length(
-            audio, size=len(atmosphere)
-        )
+        # preserve original texture
+        original = librosa.util.fix_length(audio, size=len(atmosphere))
 
         transformed_audio = (0.75 * atmosphere) + (0.25 * original)
 
@@ -408,16 +378,16 @@ def process_sound(database, fs, sound):
     print("Transformed audio saved:", transformed_file_id)
     print("Audio analysis saved to MongoDB.")
 
+
 def process_composition(database, fs, composition):
     """Combine transformed sounds into one composition."""
 
     audio_tracks = []
 
     for sound_id in composition["sound_ids"]:
-        sound = database.sounds.find_one({
-            "_id": sound_id,
-            "user_id": composition["user_id"]
-        })
+        sound = database.sounds.find_one(
+            {"_id": sound_id, "user_id": composition["user_id"]}
+        )
 
         if not sound or not sound.get("transformed_audio_file_id"):
             raise ValueError("A selected sound has not been transformed.")
@@ -425,9 +395,7 @@ def process_composition(database, fs, composition):
         audio_file = fs.get(sound["transformed_audio_file_id"])
 
         audio, sample_rate = librosa.load(
-            io.BytesIO(audio_file.read()),
-            sr=22050,
-            mono=True
+            io.BytesIO(audio_file.read()), sr=22050, mono=True
         )
 
         audio_tracks.append(audio)
@@ -438,7 +406,7 @@ def process_composition(database, fs, composition):
 
     # Mix the tracks together
     for track in audio_tracks:
-        composition_audio[:len(track)] += track / len(audio_tracks)
+        composition_audio[: len(track)] += track / len(audio_tracks)
 
     # Prevent clipping
     peak = np.max(np.abs(composition_audio))
@@ -453,15 +421,17 @@ def process_composition(database, fs, composition):
     file_id = fs.put(
         audio_buffer,
         filename=f"{composition['_id']}_composition.wav",
-        content_type="audio/wav"
+        content_type="audio/wav",
     )
 
     database.compositions.update_one(
         {"_id": composition["_id"]},
-        {"$set": {
-            "composition_audio_file_id": file_id,
-            "processing_status": "completed"
-        }}
+        {
+            "$set": {
+                "composition_audio_file_id": file_id,
+                "processing_status": "completed",
+            }
+        },
     )
 
 
@@ -472,17 +442,15 @@ def main():
 
     try:
         while True:
-            sounds = database.sounds.find({
-                "audio_file_id": {"$exists": True},
-                "processing_status": "pending"
-            })
+            sounds = database.sounds.find(
+                {"audio_file_id": {"$exists": True}, "processing_status": "pending"}
+            )
 
             for sound in sounds:
                 print(f"Found pending sound: {sound['name']}")
 
                 database.sounds.update_one(
-                    {"_id": sound["_id"]},
-                    {"$set": {"processing_status": "processing"}}
+                    {"_id": sound["_id"]}, {"$set": {"processing_status": "processing"}}
                 )
 
                 try:
@@ -490,26 +458,23 @@ def main():
 
                     database.sounds.update_one(
                         {"_id": sound["_id"]},
-                        {"$set": {"processing_status": "completed"}}
+                        {"$set": {"processing_status": "completed"}},
                     )
                 except Exception as error:
                     print(f"Error processing {sound['name']}: {error}")
 
                     database.sounds.update_one(
-                        {"_id": sound["_id"]},
-                        {"$set": {"processing_status": "failed"}}
+                        {"_id": sound["_id"]}, {"$set": {"processing_status": "failed"}}
                     )
 
-            compositions = database.compositions.find({
-                "processing_status": "pending"
-            })
+            compositions = database.compositions.find({"processing_status": "pending"})
 
             for composition in compositions:
                 print(f"Processing composition: {composition['name']}")
 
                 database.compositions.update_one(
                     {"_id": composition["_id"]},
-                    {"$set": {"processing_status": "processing"}}
+                    {"$set": {"processing_status": "processing"}},
                 )
 
                 try:
@@ -520,7 +485,7 @@ def main():
 
                     database.compositions.update_one(
                         {"_id": composition["_id"]},
-                        {"$set": {"processing_status": "failed"}}
+                        {"$set": {"processing_status": "failed"}},
                     )
             time.sleep(5)
 
@@ -529,6 +494,7 @@ def main():
 
     finally:
         client.close()
+
 
 if __name__ == "__main__":
     main()
