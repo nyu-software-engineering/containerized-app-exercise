@@ -10,17 +10,20 @@
     {% for scan in records %}
       <li class="panel activity-row">
         <div class="activity-heading">
-          <h2>{{ scan.when }}</h2>
-          <span class="tag">{{ scan.status }}</span>
+          <h2>{{ scan.time if scan.time is string else (scan.time.strftime('%Y-%m-%d %H:%M UTC') if scan.time else 'Time unavailable') }}</h2>
+          <span class="tag">{{ 'Demo' if scan.engine == 'demo' else ('Failed' if scan.status == 'failed' else 'Completed') }}</span>
         </div>
-        <p class="ocr-text">{{ scan.text }}</p>
+        <p class="ocr-text">{{ scan.text or 'No recognized text' }}</p>
         {% if scan.dates %}
           <ul class="inline-dates">
             {% for item in scan.dates %}
-              <li><time datetime="{{ item.date }}">{{ item.date }}</time> {{ item.label }}</li>
+              <li><time datetime="{{ item.date }}">{{ item.date }}</time> <span class="muted">{{ 'Production or packaging date' if item.label == 'made' else labels.get(item.label, 'Unspecified') }}</span></li>
             {% endfor %}
           </ul>
         {% endif %}
+        {% for problem in scan.problems %}
+          <p class="muted">{{ messages.get(problem, 'Check the scan result.') }}</p>
+        {% endfor %}
         {% if scan.error %}<p class="notice error">{{ scan.error }}</p>{% endif %}
       </li>
     {% endfor %}

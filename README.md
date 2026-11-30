@@ -23,8 +23,12 @@ Check the package, enter the food details, and choose **Save food**. You can
 correct the suggested date before saving. Uploading a photo alone does not add
 a food to Inventory. Submitting the same scan again keeps one inventory entry.
 
-Open **Scan activity** to see recent scans and their original recognition
-results, including the text and dates returned for a demo photo.
+## Scan activity
+
+Open **Scan activity** to see the 50 most recent records from the shared scans
+collection, newest first. Each entry shows its status, recognized text, and
+detected dates. When recognition reports an ambiguous date or fails to read
+the package, the entry shows the corresponding message or error details.
 
 ## Connect the OCR service
 

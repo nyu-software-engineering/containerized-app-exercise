@@ -8,6 +8,7 @@ import pytest
 import requests
 from bson import ObjectId
 from PIL import Image
+from pymongo.errors import ServerSelectionTimeoutError
 
 from inventory import repository
 from scans import service
@@ -88,11 +89,21 @@ def test_confirmation_keeps_edits_and_saves_once(client, db):
     assert detected.encode() in client.get("/scans/").data
 
 
-def test_failed_scan_cannot_be_confirmed(client, db):
-    """A failed scan cannot open a review or create an inventory record."""
-    failed = db.scans.insert_one({"status": "failed"})
-    page_url = f"/scans/{failed.inserted_id}/confirm"
-    assert client.get(page_url).status_code == 404
+def test_failed_scan_activity(client, db):
+    """Show the ML failure record, including when it has no text or date fields."""
+    failed = db.scans.insert_one(
+        {
+            "time": datetime.now(timezone.utc),
+            "status": "failed",
+            "error": "Unreadable package",
+        }
+    )
+    page = client.get("/scans/")
+    assert page.status_code == 200
+    assert b">Failed</span>" in page.data and b"Unreadable package" in page.data
+    assert b"No recognized text" in page.data
+    assert client.get(f"/scans/{failed.inserted_id}/confirm").status_code == 404
+    assert client.get("/scans/bad/confirm").status_code == 404
     assert not list(repository.find(db))
 
 
@@ -207,3 +218,41 @@ def test_ml_failure(client, db, app, monkeypatch, failure):
     assert b"temporarily unavailable" in page.data
     assert b"/foods/new" in page.data
     assert db.scans.count_documents({}) == 0
+
+
+def test_activity_displays_only_the_latest_fifty_scans(client, db):
+    """Show recognized dates and problem messages, with the newest entry first."""
+    start = datetime(2026, 5, 1, tzinfo=timezone.utc)
+    db.scans.insert_many(
+        [
+            {
+                "time": start + timedelta(minutes=i),
+                "status": "done",
+                "engine": "demo" if i == 50 else "rapidocr",
+                "text": f"Package {i:02}",
+                "dates": [DATE] if i == 50 else [],
+                "problems": ["swap"] if i == 50 else [],
+            }
+            for i in range(51)
+        ]
+    )
+    page = client.get("/scans/")
+    assert page.status_code == 200
+    assert page.data.count(b'class="panel activity-row"') == 50
+    assert b"Package 00" not in page.data
+    assert page.data.index(b"Package 50") < page.data.index(b"Package 01")
+    assert b">Demo</span>" in page.data and b">Completed</span>" in page.data
+    assert b"2026-12-03" in page.data and b"Best by" in page.data
+    assert b"month and day are ambiguous" in page.data
+
+
+@pytest.mark.parametrize(
+    ("path", "module", "reader"),
+    [("/scans/", service, "recent_scans"), ("/foods/", repository, "find")],
+)
+def test_database_unavailable(client, monkeypatch, path, module, reader):
+    """Both views explain a shared database outage."""
+    monkeypatch.setattr(module, reader, Mock(side_effect=ServerSelectionTimeoutError))
+    response = client.get(path)
+    assert response.status_code == 503
+    assert b"Database unavailable" in response.data
