@@ -115,6 +115,7 @@ def get_game_history(limit=10):
         game.pop("_id", None)
     return games
 
+
 def get_statistics():
     """Return overall game and gesture recognition statistics."""
     statistics = {
@@ -133,17 +134,13 @@ def get_statistics():
         db = get_db()
 
         statistics["games_played"] = db.games.count_documents({})
-        statistics["games_completed"] = db.games.count_documents(
-            {"finished": True}
-        )
+        statistics["games_completed"] = db.games.count_documents({"finished": True})
 
         statistics["high_score"] = get_high_score()
 
         statistics["total_attempts"] = db.attempts.count_documents({})
 
-        statistics["correct_attempts"] = db.attempts.count_documents(
-            {"correct": True}
-        )
+        statistics["correct_attempts"] = db.attempts.count_documents({"correct": True})
 
         statistics["incorrect_attempts"] = db.attempts.count_documents(
             {"correct": False}
@@ -156,15 +153,12 @@ def get_statistics():
         statistics["gestures_analyzed"] = db.recognitions.count_documents({})
 
         evaluated_attempts = (
-            statistics["correct_attempts"]
-            + statistics["incorrect_attempts"]
+            statistics["correct_attempts"] + statistics["incorrect_attempts"]
         )
 
         if evaluated_attempts > 0:
             statistics["accuracy"] = round(
-                statistics["correct_attempts"]
-                / evaluated_attempts
-                * 100,
+                statistics["correct_attempts"] / evaluated_attempts * 100,
                 1,
             )
 

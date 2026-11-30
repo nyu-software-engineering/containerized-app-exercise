@@ -260,6 +260,8 @@ def game_state():
             "game_over": game.rounds_left == 0 and game.cr is None,
         }
     )
+
+
 @app.route("/dashboard")
 def dashboard():
     """Display the game history and analytics dashboard."""
@@ -269,15 +271,14 @@ def dashboard():
 @app.route("/api/history", methods=["GET"])
 def game_history():
     """Return recent games stored in MongoDB."""
-    return jsonify({
-        "games": database.get_game_history(limit=20)
-    })
+    return jsonify({"games": database.get_game_history(limit=20)})
 
 
 @app.route("/api/statistics", methods=["GET"])
 def statistics():
     """Return overall game and recognition statistics."""
     return jsonify(database.get_statistics())
+
 
 if __name__ == "__main__":
     app.run(debug=True)
