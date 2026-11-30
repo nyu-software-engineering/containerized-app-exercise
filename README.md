@@ -4,20 +4,15 @@
 
 Build a containerized app that uses machine learning. See [instructions](./instructions.md) for details.
 
-## Inspect an OCR export
+## Scan a package date
 
-From web-app, use Python 3.13 to preview exported scan records locally:
+With `MOCK_OCR=1`, open **Scan a photo** and choose a JPEG or PNG. Check the
+preview and submit the photo. The confirmation page shows the example OCR
+result and fills in the date when there is one eligible candidate.
 
-    python -m scans.replay tests/fixtures/scans_sample.json
-    python -m scans.replay tests/fixtures/scans_sample.json --status failed
+Check the package, enter the food details, and choose **Save food**. You can
+correct the suggested date before saving. Uploading a photo alone does not add
+a food to Inventory. Submitting the same scan again keeps one inventory entry.
 
-Input is a JSON array or one document per line, newest first. The report
-shows times in UTC, the recognition status and text, and any detected dates
-or scanner error. Use --limit to show between one and fifty matching scans.
-All sample records are synthetic. These examples run with the Python standard
-library, without a database or ML service.
-
-To check export parsing and reporting, run these commands from web-app:
-
-    python -m unittest discover -s tests -p test_scan_replay.py
-    python -m unittest discover -s tests -p test_activity_report.py
+Open **Scan activity** to see recent scans and their original recognition
+results, including the text and dates returned for a demo photo.

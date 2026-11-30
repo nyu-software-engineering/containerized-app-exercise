@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Scan a photo{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Scan a package date</h1><p>Keep the printed date and its label in frame.</p></div>
+  <a class="button secondary" href="{{ url_for('inventory.create') }}">Add manually</a>
+</div>
+<form method="post" enctype="multipart/form-data" class="panel form-panel" id="capture-form">
+  {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="camera-preview" hidden>
+    <img id="photo-preview" alt="Selected package photo" hidden>
+  </div>
+  <label for="photo">Package photo</label>
+  <input id="photo" type="file" name="photo" accept="image/jpeg,image/png,.jpg,.jpeg,.png" aria-describedby="photo-help" required>
+  <p class="muted" id="photo-help">JPEG or PNG, under 10 MB.</p>
+  <div class="actions">
+    <button type="submit" data-pending="Reading photo…">Read package date</button>
+    <a class="button secondary" href="{{ url_for('inventory.index') }}">Cancel</a>
+  </div>
+</form>
+<script src="{{ url_for('static', filename='camera.js') }}" defer></script>
+{% endblock %}
