@@ -42,11 +42,11 @@ def get_summary_stats(done_recordings):
         if "max_loudness_db" in rec_stats:
             max_loudness_vals.append(rec_stats["max_loudness_db"])
     if len(durations) > 0:
-        avg_duration = sum(durations)/len(durations)
+        avg_duration = sum(durations) / len(durations)
     else:
         avg_duration = 0
     if len(loudness_vals) > 0:
-        avg_loudness = sum(loudness_vals)/len(loudness_vals)
+        avg_loudness = sum(loudness_vals) / len(loudness_vals)
     else:
         avg_loudness = 0
     if len(max_loudness_vals) > 0:
@@ -79,8 +79,11 @@ def get_chart_data(done_recordings):
     recs_day_dates = list(recs_per_day.keys())
     recs_day_counts = list(recs_per_day.values())
     return (
-        rec_dates, avg_loudness_chart, max_loudness_chart,
-        recs_day_dates, recs_day_counts,
+        rec_dates,
+        avg_loudness_chart,
+        max_loudness_chart,
+        recs_day_dates,
+        recs_day_counts,
     )
 
 
@@ -99,16 +102,16 @@ def stats():
         recs_day_counts,
     ) = get_chart_data(done_recordings)
     return render_template(
-    "stats.html",
-    num_recordings=num_recordings,
-    avg_duration=avg_duration,
-    avg_loudness=avg_loudness,
-    maximum_loudness=maximum_loudness,
-    recording_dates=rec_dates,
-    avg_loudness_chart=avg_loudness_chart,
-    max_loudness_chart=max_loudness_chart,
-    recs_day_dates=recs_day_dates,
-    recs_day_counts=recs_day_counts,
+        "stats.html",
+        num_recordings=num_recordings,
+        avg_duration=avg_duration,
+        avg_loudness=avg_loudness,
+        maximum_loudness=maximum_loudness,
+        recording_dates=rec_dates,
+        avg_loudness_chart=avg_loudness_chart,
+        max_loudness_chart=max_loudness_chart,
+        recs_day_dates=recs_day_dates,
+        recs_day_counts=recs_day_counts,
     )
 
 
