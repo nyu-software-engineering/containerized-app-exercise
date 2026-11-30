@@ -14,6 +14,7 @@ The web app lets you sign up, upload a photo, see your result, track your score 
 - [YusefMoustafa](https://github.com/YusefMoustafa)
 - [denisekos](https://github.com/denisekos)
 - [9021007](https://github.com/9021007)
+- [monica9482](https://github.com/monica9482)
 
 ## How it works
 
