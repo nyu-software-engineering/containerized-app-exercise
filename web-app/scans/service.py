@@ -5,7 +5,6 @@ from io import BytesIO
 
 from PIL import Image
 
-
 MAX_REQUEST_BYTES = 10_000_000
 IMAGE_TYPES = {
     "JPEG": ("package.jpg", "image/jpeg"),
