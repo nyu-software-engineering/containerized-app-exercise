@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recording statistics</title>
+  <style>
+    body { margin: 0; background: #f2f5f9; color: #17223a; font: 1rem system-ui, sans-serif; }
+    main { max-width: 30rem; margin: 10vh auto; padding: 2rem; }
+    section { background: white; border: 1px solid #dce3ed; border-radius: 1rem; padding: 1.5rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="{{ url_for('index') }}">Home</a>
+    <h1>Recording statistics</h1>
+
+    <section>
+      <h2>Number of recordings</h2>
+      <p>{{ num_recordings }}</p>
+    </section>
+
+    <section>
+      <h2>Average duration</h2>
+      <p>{{ "%.1f"|format(avg_duration) }} seconds</p>
+    </section>
+
+    <section>
+      <h2>Average loudness</h2>
+      <p>{{ "%.1f"|format(avg_loudness) }} dB</p>
+    </section>
+
+    <section>
+      <h2>Maximum loudness</h2>
+      <p>{{ "%.1f"|format(maximum_loudness) }} dB</p>
+    </section>
+    
+    <section>
+      <h2>Loudness by recording</h2>
+      <canvas id="loudnessChart"></canvas>
+    </section>
+
+    <section>
+      <h2>Recordings per day</h2>
+      <canvas id="recordingsPerDayChart"></canvas>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <script>
+    const recordingDates = {{ recording_dates | tojson }};
+    const avgLoudness = {{ avg_loudness_chart | tojson }};
+    const maxLoudness = {{ max_loudness_chart | tojson }};
+    const ctx = document.getElementById("loudnessChart");
+
+    new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: recordingDates,
+        datasets: [
+          {
+            label: "Average loudness",
+            data: avgLoudness
+          },
+          {
+            label: "Maximum loudness",
+            data: maxLoudness
+          }
+        ]
+      }
+    });
+    const recsDayDates = {{ recs_day_dates | tojson }};
+    const recsDayCounts = {{ recs_day_counts | tojson }};
+    const recsPerDayCtx = document.getElementById("recordingsPerDayChart");
+
+    new Chart(recsPerDayCtx, {
+      type: "bar",
+      data: {
+        labels: recsDayDates,
+        datasets: [
+          {
+            label: "Number of recordings",
+            data: recsDayCounts
+          }
+        ]
+      }
+    });
+  </script>
+</body>
+</html>
