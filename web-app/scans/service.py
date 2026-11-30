@@ -5,6 +5,8 @@ from io import BytesIO
 
 from PIL import Image
 
+from inventory.repository import object_id
+
 MAX_REQUEST_BYTES = 10_000_000
 IMAGE_TYPES = {
     "JPEG": ("package.jpg", "image/jpeg"),
@@ -53,6 +55,12 @@ def create_demo_scan(db, photo):
         "photo": photo,
     }
     return str(db.scans.insert_one(document).inserted_id)
+
+
+def get_scan(db, scan_id):
+    """Read a scan saved by the ML client."""
+    key = object_id(scan_id)
+    return db.scans.find_one({"_id": key}) if key is not None else None
 
 
 def recent_scans(db):

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Confirm food details{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><h1>Confirm food details</h1><p>Check the date on the package before saving.</p></div>
+  <a class="button secondary" href="{{ url_for('scans.capture') }}">Try another photo</a>
+</div>
+<div class="confirmation">
+  <form method="post" class="panel form-panel">
+    {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% include "_food_fields.html" %}
+    <div class="actions">
+      <button type="submit" data-pending="Saving…">Save food</button>
+      <a class="button secondary" href="{{ url_for('inventory.index') }}">Cancel</a>
+    </div>
+  </form>
+  <section class="panel scan-result" aria-labelledby="scan-result">
+    <h2 id="scan-result">{{ 'Example scan result' if scan.engine == 'demo' else 'Scan result' }}</h2>
+    {% if scan.text %}<p class="ocr-text">{{ scan.text }}</p>{% else %}<p>No text was detected.</p>{% endif %}
+    {% if not candidates %}<p class="muted">Enter the date manually or try another photo.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

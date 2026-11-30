@@ -1,12 +1,13 @@
 """Test photo handling, scan review, and the ML service contract."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from io import BytesIO
 
 import pytest
 from PIL import Image
 
-from tests.helpers import hidden
+from inventory import repository
+from tests.helpers import FOOD, hidden
 
 
 def image_file(image_format="PNG"):
@@ -41,17 +42,52 @@ def test_scan_activity(client, db):
 
 
 @pytest.mark.parametrize("image_format", ["JPEG", "PNG"])
-def test_demo_upload_opens_activity(client, db, image_format):
-    """A valid file creates a demo record that appears in the activity view."""
+def test_demo_upload_opens_review(client, db, image_format):
+    """A valid file opens a prefilled confirmation form before any inventory write."""
     uploaded = upload(client, image_file(image_format))
     assert uploaded.status_code == 303
     scan = db.scans.find_one()
-    assert uploaded.location == "/scans/"
+    assert uploaded.location == f"/scans/{scan['_id']}/confirm"
     assert scan["photo"]["format"] == image_format
     assert scan["engine"] == "demo"
     assert scan["photo"]["width"] == 12
     assert scan["photo"]["height"] == 8
-    assert b"BEST BY" in client.get(uploaded.location).data
+    review = client.get(uploaded.location)
+    assert review.status_code == 200 and b"Example scan result" in review.data
+    date_field = f'name="date" value="{scan["dates"][0]["date"]}"'
+    assert date_field.encode() in review.data
+    assert not list(repository.find(db))
+    assert b"BEST BY" in client.get("/scans/").data
+
+
+def test_confirmation_keeps_edits_and_saves_once(client, db):
+    """Validate the draft, store its edited date once, and retain the original scan."""
+    page_url = upload(client, image_file()).location
+    page = client.get(page_url)
+    scan = db.scans.find_one()
+    detected = scan["dates"][0]["date"]
+    edited = (date.fromisoformat(detected) + timedelta(days=1)).isoformat()
+    form = {**FOOD, "date": edited, "csrf_token": hidden(page, "csrf_token")}
+
+    invalid = client.post(page_url, data={**form, "date": ""})
+    assert invalid.status_code == 400 and FOOD["name"].encode() in invalid.data
+    assert not list(repository.find(db))
+
+    saved = client.post(page_url, data=form)
+    assert saved.status_code == 303 and saved.location == "/foods/"
+    assert client.post(page_url, data={**form, "name": "Retry"}).status_code == 303
+    (food,) = repository.find(db)
+    assert food["name"] == FOOD["name"] and food["date"] == edited
+    assert food["scan"] == str(scan["_id"])
+    assert detected.encode() in client.get("/scans/").data
+
+
+def test_failed_scan_cannot_be_confirmed(client, db):
+    """A failed scan cannot open a review or create an inventory record."""
+    failed = db.scans.insert_one({"status": "failed"})
+    page_url = f"/scans/{failed.inserted_id}/confirm"
+    assert client.get(page_url).status_code == 404
+    assert not list(repository.find(db))
 
 
 @pytest.mark.parametrize(

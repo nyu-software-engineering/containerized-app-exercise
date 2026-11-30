@@ -1,8 +1,17 @@
 """Photo submission and scan activity."""
 
-from flask import Blueprint, current_app, redirect, render_template, request, url_for
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 
-from inventory.routes import get_db
+from inventory import repository
+from inventory.routes import get_db, save_new_food
 from scans import service
 from scans.activity_report import report_row
 
@@ -26,8 +35,37 @@ def capture():
             ),
             503,
         )
-    service.create_demo_scan(get_db(), photo)
-    return redirect(url_for("scans.activity"), code=303)
+    scan_id = service.create_demo_scan(get_db(), photo)
+    return redirect(url_for("scans.confirm", scan_id=scan_id), code=303)
+
+
+@scans.route("/<scan_id>/confirm", methods=["GET", "POST"])
+def confirm(scan_id):
+    """Show OCR candidates and save only the fields confirmed by the user."""
+    db = get_db()
+    scan = service.get_scan(db, scan_id)
+    if scan is None or scan["status"] != "done":
+        abort(
+            404, "This scan could not be found. Take a new photo or add food manually."
+        )
+    candidates = [item for item in scan["dates"] if item["label"] in repository.LABELS]
+    values = candidates[0] if len(candidates) == 1 else {}
+    error = None
+    if request.method == "POST":
+        values = request.form.to_dict()
+        values["scan"] = str(scan["_id"])
+        try:
+            return save_new_food(values, request_id=values["scan"])
+        except ValueError as failure:
+            error = str(failure)
+
+    return render_template(
+        "confirm.html",
+        scan=scan,
+        candidates=candidates,
+        values=values,
+        error=error,
+    ), (400 if error else 200)
 
 
 @scans.get("/")
