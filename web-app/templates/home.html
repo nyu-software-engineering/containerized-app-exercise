@@ -5,15 +5,55 @@
 {% block content %}
 <h1 class="white">Welcome {{ username }}!</h1>
 <p class="subtitle">Your material orchestra · {{ sounds | length }} sounds</p>
+
 <a class="btn" href="{{ url_for('add_sound') }}">Add Sound</a>
 
 {% if sounds %}
+<form id="composition-form" method="POST"
+      action="{{ url_for('create_composition') }}">
+    <label for="composition-name">Composition name</label>
+    <input
+        type="text"
+        id="composition-name"
+        name="name"
+        placeholder="My first composition"
+    >
+
+    <button type="submit" class="btn">
+        Create Composition
+    </button>
+</form>
+
 <section class="sound-grid">
     {% for sound in sounds %}
     {% include "_sound_card.html" %}
     {% endfor %}
 </section>
-{% else %}
-<p class="empty">You haven't recorded any sounds yet. Record an everyday sound to make your first instrument!</p>
+
+{% if compositions %}
+<section class="compositions">
+    <h2>Your Compositions</h2>
+
+    {% for composition in compositions %}
+    <article class="sound-card">
+        <h3>
+            <a href="{{ url_for('composition_detail', composition_id=composition._id) }}">
+                {{ composition.name }}
+            </a>
+        </h3>
+
+        <p>{{ composition.sound_ids | length }} sounds</p>
+        <p>Status: {{ composition.processing_status }}</p>
+    </article>
+    {% endfor %}
+
+</section>
 {% endif %}
+
+{% else %}
+<p class="empty">
+    You haven't recorded any sounds yet. Record an everyday sound to make your first instrument!
+</p>
+{% endif %}
+
 {% endblock %}

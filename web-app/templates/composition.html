@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}{{ composition.name }} · Tactile{% endblock %}
+
+{% block content %}
+<a href="{{ url_for('home') }}">← Back to Home</a>
+
+<h1 class="white">{{ composition.name }}</h1>
+<p class="subtitle">Your material orchestra</p>
+
+{% if composition.processing_status == "completed" %}
+    <h2>Your composition is ready</h2>
+
+    <audio controls>
+        <source
+            src="{{ url_for('play_composition', composition_id=composition._id) }}"
+            type="audio/wav"
+        >
+        Your browser does not support audio playback.
+    </audio>
+
+{% elif composition.processing_status == "failed" %}
+    <p>Something went wrong while creating your composition.</p>
+
+{% else %}
+    <p>Your composition is being created. Refresh this page in a few seconds.</p>
+{% endif %}
+
+{% endblock %}

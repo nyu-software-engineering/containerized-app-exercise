@@ -8,8 +8,40 @@
 <article class="sound-card">
     <h1>{{ sound.name }}</h1>
     <p class="subtitle">{{ sound.material }}</p>
-    <p>Instrument: {{ sound.instrument.type if sound.instrument else "not generated yet" }}</p>
-    <p>Note: {{ sound.analysis.note if sound.analysis else "-" }}</p>
+    <p>Instrument: {{ sound.instrument or "not selected" }}</p>
+    <h2>Audio Analysis Notes</h2>
+
+    {% set analysis = sound.get('analysis', {}) or {} %}
+
+    {% if analysis %}
+        <div class="audio-analysis">
+            <p><strong>Detected Tempo:</strong>
+                {{ analysis.tempo|round(1) if analysis.tempo is defined else "N/A" }} BPM
+            </p>
+
+            <p><strong>Spectral Centroid:</strong>
+                {{ analysis.spectral_centroid|round(1) if analysis.spectral_centroid is defined else "N/A" }} Hz
+            </p>
+
+            <p><strong>Spectral Bandwidth:</strong>
+                {{ analysis.spectral_bandwidth|round(1) if analysis.spectral_bandwidth is defined else "N/A" }} Hz
+            </p>
+
+            <p><strong>Zero-Crossing Rate:</strong>
+                {{ analysis.zero_crossing_rate|round(4) if analysis.zero_crossing_rate is defined else "N/A" }}
+            </p>
+
+            <p><strong>RMS Energy:</strong>
+                {{ analysis.rms_energy|round(4) if analysis.rms_energy is defined else "N/A" }}
+            </p>
+
+            <p><strong>Detected Transients:</strong>
+                {{ analysis.transient_count if analysis.transient_count is defined else "N/A" }}
+            </p>
+        </div>
+    {% else %}
+        <p>Audio analysis will appear once your recording has been processed.</p>
+    {% endif %}
 
     <a href="{{ url_for('edit_sound', sound_id=sound._id) }}">Edit Sound</a>
 
@@ -22,18 +54,33 @@
     </audio>
     <button id="play-pause-btn" type="button">Play</button>
 
+    <h2>Transformed Composition</h2>
+
+    {% if sound.transformed_audio_file_id %}
+        <audio controls
+            src="{{ url_for('play_transformed_audio', sound_id=sound._id) }}">
+        </audio>
+    {% elif sound.processing_status == "pending" or sound.processing_status == "processing" %}
+        <p>Your sound is being transformed. Check back shortly.</p>
+    {% elif sound.processing_status == "failed" %}
+        <p>We couldn't transform this recording. Please try again.</p>
+    {% else %}
+        <p>Your transformed composition isn't available yet.</p>
+    {% endif %}
+
     <h2>Choose a Music Genre</h2>
-    <label for="genre-select">Genre:</label>
-    <select id="genre-select">
-        <option value="">Select a genre</option>
-        <option value="pop">Pop</option>
-        <option value="rock">Rock</option>
-        <option value="jazz">Jazz</option>
-        <option value="hip-hop">Hip-Hop</option>
-        <option value="electronic">Electronic</option>
-        <option value="classical">Classical</option>
-    </select>
-    <p id="selected-genre"></p>
+
+    <form action="{{ url_for('update_genre', sound_id=sound._id) }}" method="POST">
+        <label for="genre-select">Genre:</label>
+        <select id="genre-select" name="genre" required>
+            <option value="ambient" {% if sound.genre == "ambient" %}selected{% endif %}>Ambient</option>
+            <option value="lofi" {% if sound.genre == "lofi" %}selected{% endif %}>Lo-fi</option>
+            <option value="electronic" {% if sound.genre == "electronic" %}selected{% endif %}>Electronic</option>
+            <option value="experimental" {% if sound.genre == "experimental" %}selected{% endif %}>Experimental</option>
+        </select>
+
+        <button type="submit">Apply Genre</button>
+    </form>
 
     <form action="{{ url_for('delete', sound_id=sound._id) }}" method="POST">
         <button type="submit">Delete</button>

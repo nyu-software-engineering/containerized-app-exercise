@@ -116,12 +116,22 @@ def signup():
 @app.route("/home")
 @flask_login.login_required
 def home():
-    """Show the logged-in user's sounds, newest first."""
-    sounds = db.sounds.find({"user_id": flask_login.current_user.id}).sort(
-        "created_at", -1
+    """Show the user's sounds and saved compositions."""
+    user_id = flask_login.current_user.id
+
+    sounds = list(
+        db.sounds.find({"user_id": user_id}).sort("created_at", -1)
     )
+
+    compositions = list(
+        db.compositions.find({"user_id": user_id}).sort("_id", -1)
+    )
+
     return render_template(
-        "home.html", username=flask_login.current_user.username, sounds=list(sounds)
+        "home.html",
+        username=flask_login.current_user.username,
+        sounds=sounds,
+        compositions=compositions
     )
 
 
@@ -158,6 +168,7 @@ def add_sound():
                 "instrument": instrument,
                 "genre": genre,
                 "audio_file_id": audio_file_id,
+                "processing_status": "pending",
             }
         )
 
@@ -200,7 +211,8 @@ def edit_sound(sound_id):
         updates = {
             "name": request.form.get("name", "").strip(),
             "material": request.form.get("material", "").strip(),
-            "instrument.type": request.form.get("instrument", "").strip(),
+            "genre": request.form.get("genre", sound.get("genre", "ambient")).strip(),
+            "instrument": request.form.get("instrument", "").strip(),
             "volume": request.form.get("volume", sound.get("volume", 100), type=int),
             "playback_speed": request.form.get(
                 "playback_speed", sound.get("playback_speed", 1), type=float
@@ -208,7 +220,7 @@ def edit_sound(sound_id):
             "pitch": request.form.get("pitch", sound.get("pitch", 0), type=int),
         }
 
-        if not all(updates[key] for key in ("name", "material", "instrument.type")):
+        if not all(updates[key] for key in ("name", "material", "instrument")):
             return (
                 render_template(
                     "edit_sound.html", sound=sound, error="All fields are required."
@@ -234,6 +246,43 @@ def edit_sound(sound_id):
     return render_template("edit_sound.html", sound=sound)
 
 
+@app.route("/sounds/<sound_id>/genre", methods=["POST"])
+@flask_login.login_required
+def update_genre(sound_id):
+    """Update a sound's genre and queue it for reprocessing."""
+    if not ObjectId.is_valid(sound_id):
+        abort(404)
+
+    query = {
+        "_id": ObjectId(sound_id),
+        "user_id": flask_login.current_user.id,
+    }
+
+    genre = request.form.get("genre", "").strip()
+    allowed_genres = {"ambient", "lofi", "electronic", "experimental"}
+
+    if genre not in allowed_genres:
+        abort(400)
+
+    result = db.sounds.update_one(
+        query,
+        {
+            "$set": {
+                "genre": genre,
+                "processing_status": "pending",
+            },
+            "$unset": {
+                "transformed_audio_file_id": "",
+            },
+        },
+    )
+
+    if result.matched_count == 0:
+        abort(404)
+
+    return redirect(url_for("sound_detail", sound_id=sound_id))
+
+
 @app.route("/sounds/<sound_id>/audio")
 @flask_login.login_required
 def play_audio(sound_id):
@@ -253,6 +302,31 @@ def play_audio(sound_id):
     return Response(
         audio_file.read(),
         mimetype=audio_file.content_type or "application/octet-stream",
+    )
+
+
+@app.route("/sounds/<sound_id>/transformed-audio")
+@flask_login.login_required
+def play_transformed_audio(sound_id):
+    """Play the transformed audio file."""
+    try:
+        sound = db.sounds.find_one(
+            {"_id": ObjectId(sound_id), "user_id": flask_login.current_user.id}
+        )
+    except InvalidId:
+        abort(404)
+
+    if sound is None or not sound.get("transformed_audio_file_id"):
+        abort(404)
+
+    try:
+        audio_file = fs.get(sound["transformed_audio_file_id"])
+    except gridfs.errors.NoFile:
+        abort(404)
+
+    return Response(
+        audio_file.read(),
+        mimetype=audio_file.content_type or "audio/wav",
     )
 
 
@@ -280,6 +354,86 @@ def search():
         text=text,
         instrument=instrument,
         instruments=instruments,
+    )
+
+
+@app.route("/compositions/create", methods=["POST"])
+@flask_login.login_required
+def create_composition():
+    """Save selected sounds as a composition."""
+
+    sound_ids = request.form.getlist("sound_ids")
+
+    if len(sound_ids) < 2:
+        abort(400)
+
+    try:
+        object_ids = [ObjectId(sound_id) for sound_id in sound_ids]
+    except InvalidId:
+        abort(400)
+
+    sounds = list(db.sounds.find({
+        "_id": {"$in": object_ids},
+        "user_id": flask_login.current_user.id,
+        "transformed_audio_file_id": {"$exists": True}
+    }))
+
+    if len(sounds) != len(set(object_ids)):
+        abort(404)
+
+    name = request.form.get("name", "").strip()
+
+    db.compositions.insert_one({
+        "user_id": flask_login.current_user.id,
+        "name": name or "Untitled Composition",
+        "sound_ids": object_ids,
+        "processing_status": "pending"
+    })
+
+    return redirect(url_for("home"))
+
+
+@app.route("/compositions/<composition_id>")
+@flask_login.login_required
+def composition_detail(composition_id):
+    """Show one of the logged-in user's compositions."""
+    try:
+        composition = db.compositions.find_one({
+            "_id": ObjectId(composition_id),
+            "user_id": flask_login.current_user.id
+        })
+    except InvalidId:
+        abort(404)
+
+    if composition is None:
+        abort(404)
+
+    return render_template("composition.html", composition=composition)
+
+
+@app.route("/compositions/<composition_id>/audio")
+@flask_login.login_required
+def play_composition(composition_id):
+    """Play the saved composition."""
+    try:
+        composition = db.compositions.find_one({
+            "_id": ObjectId(composition_id),
+            "user_id": flask_login.current_user.id
+        })
+    except InvalidId:
+        abort(404)
+
+    if composition is None or not composition.get("composition_audio_file_id"):
+        abort(404)
+
+    try:
+        audio_file = fs.get(composition["composition_audio_file_id"])
+    except gridfs.errors.NoFile:
+        abort(404)
+
+    return Response(
+        audio_file.read(),
+        mimetype=audio_file.content_type or "audio/wav",
     )
 
 
