@@ -114,3 +114,55 @@ def get_game_history(limit=10):
     for game in games:
         game.pop("_id", None)
     return games
+
+
+def get_statistics():
+    """Return overall game and gesture recognition statistics."""
+    statistics = {
+        "games_played": 0,
+        "games_completed": 0,
+        "high_score": 0,
+        "total_attempts": 0,
+        "correct_attempts": 0,
+        "incorrect_attempts": 0,
+        "inconclusive_attempts": 0,
+        "accuracy": 0,
+        "gestures_analyzed": 0,
+    }
+
+    try:
+        db = get_db()
+
+        statistics["games_played"] = db.games.count_documents({})
+        statistics["games_completed"] = db.games.count_documents({"finished": True})
+
+        statistics["high_score"] = get_high_score()
+
+        statistics["total_attempts"] = db.attempts.count_documents({})
+
+        statistics["correct_attempts"] = db.attempts.count_documents({"correct": True})
+
+        statistics["incorrect_attempts"] = db.attempts.count_documents(
+            {"correct": False}
+        )
+
+        statistics["inconclusive_attempts"] = db.attempts.count_documents(
+            {"correct": None}
+        )
+
+        statistics["gestures_analyzed"] = db.recognitions.count_documents({})
+
+        evaluated_attempts = (
+            statistics["correct_attempts"] + statistics["incorrect_attempts"]
+        )
+
+        if evaluated_attempts > 0:
+            statistics["accuracy"] = round(
+                statistics["correct_attempts"] / evaluated_attempts * 100,
+                1,
+            )
+
+    except PyMongoError as error:
+        logger.warning("Could not load statistics: %s", error)
+
+    return statistics

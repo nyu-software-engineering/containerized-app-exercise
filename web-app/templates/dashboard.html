@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Simon Says | Dashboard</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <main class="dashboard">
+
+        <nav class="dashboard-nav">
+            <h2 class="dashboard-logo">SIMON SAYS!</h2>
+
+            <a href="{{ url_for('home') }}" class="back-button">
+                Back to Game
+            </a>
+        </nav>
+
+        <header class="dashboard-header">
+            <h1>Game Dashboard</h1>
+            <p>Explore game history and gesture recognition results.</p>
+        </header>
+
+        <p id="dashboard-error" role="alert"></p>
+
+        <section class="statistics-grid">
+
+            <div class="stat-card">
+                <span class="card-icon">🎮</span>
+                <h3>Games Played</h3>
+                <span id="games-played" class="stat-value">—</span>
+            </div>
+
+            <div class="stat-card">
+                <span class="card-icon">🏆</span>
+                <h3>High Score</h3>
+                <span id="high-score" class="stat-value">—</span>
+            </div>
+
+            <div class="stat-card">
+                <span class="card-icon">🎯</span>
+                <h3>Accuracy</h3>
+                <span id="accuracy" class="stat-value">—</span>
+            </div>
+
+            <div class="stat-card">
+                <span class="card-icon">✋</span>
+                <h3>Gestures Analyzed</h3>
+                <span id="gestures-analyzed" class="stat-value">—</span>
+            </div>
+
+        </section>
+
+        <section class="dashboard-card">
+
+            <h2>Gesture Performance</h2>
+
+            <div class="performance-container">
+
+                <div class="accuracy-chart" id="accuracy-chart">
+                    <div class="chart-center">
+                        <span id="chart-accuracy">—</span>
+                        <span>Accuracy</span>
+                    </div>
+                </div>
+
+                <div class="performance-details">
+
+                    <div class="performance-row">
+                        <span class="indicator correct-indicator"></span>
+                        <span>Correct</span>
+                        <strong id="correct-attempts">—</strong>
+                    </div>
+
+                    <div class="performance-row">
+                        <span class="indicator incorrect-indicator"></span>
+                        <span>Incorrect</span>
+                        <strong id="incorrect-attempts">—</strong>
+                    </div>
+
+                    <div class="performance-row">
+                        <span class="indicator unknown-indicator"></span>
+                        <span>Inconclusive</span>
+                        <strong id="inconclusive-attempts">—</strong>
+                    </div>
+
+                    <div class="performance-row total-row">
+                        <span>Total Instructions</span>
+                        <strong id="total-attempts">—</strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <section class="dashboard-card">
+
+            <h2>Recent Games</h2>
+
+            <div class="table-container">
+
+                <table class="history-table">
+
+                    <thead>
+                        <tr>
+                            <th>Player</th>
+                            <th>Date</th>
+                            <th>Best Score</th>
+                            <th>Rounds</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="game-history">
+                        <tr>
+                            <td colspan="5">Loading game history...</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <div class="dashboard-footer">
+            <a href="{{ url_for('home') }}" class="dashboard-play-button">
+                PLAY SIMON SAYS
+            </a>
+        </div>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+
+</body>
+</html>

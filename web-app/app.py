@@ -11,10 +11,10 @@ from game_logic import Game
 
 app = Flask(__name__)
 
-# Machine learning client URL
+# machine learning client URL
 ML_CLIENT_URL = os.getenv("ML_CLIENT_URL", "http://localhost:5001")
 
-# Temporary game storage
+# temporary game storage
 games = {}
 
 MAX_RETRIES = 2
@@ -174,7 +174,7 @@ def recognize():  # pylint: disable=too-many-return-statements
     except (requests.RequestException, ValueError, KeyError, TypeError):
         return jsonify({"error": "Machine learning client unavailable"}), 502
 
-    # Retry if the gesture could not be recognized
+    # retry if the gesture could not be recognized
     if detected_gesture == "unknown":
         if entry["retries"] < MAX_RETRIES:
             entry["retries"] += 1
@@ -188,7 +188,7 @@ def recognize():  # pylint: disable=too-many-return-statements
                 }
             )
 
-        # Skip an inconclusive instruction without awarding points
+        # skip an inconclusive instruction without awarding points
         game.cr.gesture = None
         entry["retries"] = 0
 
@@ -206,7 +206,7 @@ def recognize():  # pylint: disable=too-many-return-statements
             }
         )
 
-    # Evaluate the recognized gesture using game logic
+    # evaluate the recognized gesture using game logic
     previous_score = game.cr.score
 
     message = game.score_gesture(detected_gesture)
@@ -260,6 +260,24 @@ def game_state():
             "game_over": game.rounds_left == 0 and game.cr is None,
         }
     )
+
+
+@app.route("/dashboard")
+def dashboard():
+    """Display the game history and analytics dashboard."""
+    return render_template("dashboard.html")
+
+
+@app.route("/api/history", methods=["GET"])
+def game_history():
+    """Return recent games stored in MongoDB."""
+    return jsonify({"games": database.get_game_history(limit=20)})
+
+
+@app.route("/api/statistics", methods=["GET"])
+def statistics():
+    """Return overall game and recognition statistics."""
+    return jsonify(database.get_statistics())
 
 
 if __name__ == "__main__":

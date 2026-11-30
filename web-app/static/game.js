@@ -1,9 +1,11 @@
 const playButton = document.getElementById("play-button");
 const welcomeScreen = document.getElementById("welcome-screen");
-const cameraScreen = document.getElementById("camera-screen");
-const webcam = document.getElementById("webcam");
+const playerNameInput = document.getElementById("player-name");
+const welcomeHighScore = document.getElementById("welcome-high-score");
 const cameraError = document.getElementById("camera-error");
 
+const cameraScreen = document.getElementById("camera-screen");
+const webcam = document.getElementById("webcam");
 const countdownOverlay = document.getElementById("countdown-overlay");
 const countdownNumber = document.getElementById("countdown-number");
 const gameHeading = document.getElementById("game-heading");
@@ -11,6 +13,7 @@ const gameInstruction = document.getElementById("game-instruction");
 
 const gameStats = document.getElementById("game-stats");
 const scoreDisplay = document.getElementById("score");
+const bestScoreDisplay = document.getElementById("best-score");
 const roundCounter = document.getElementById("round-counter");
 const roundProgress = document.getElementById("round-progress");
 const roundSegments = document.querySelectorAll(".round-segment");
@@ -19,6 +22,15 @@ const roundTimer = document.getElementById("round-timer");
 const timerDots = document.querySelectorAll(".timer-dot");
 const gameFeedback = document.getElementById("game-feedback");
 const captureCanvas = document.getElementById("capture-canvas");
+
+const resultsScreen = document.getElementById("results-screen");
+const resultsPlayer = document.getElementById("results-player");
+const finalBestScore = document.getElementById("final-best-score");
+const resultsHighScore = document.getElementById("results-high-score");
+const newHighScore = document.getElementById("new-high-score");
+const roundResults = document.getElementById("round-results");
+const playAgainButton = document.getElementById("play-again-button");
+const homeButton = document.getElementById("home-button");
 
 const ROUND_TIME = 3;
 
@@ -37,12 +49,22 @@ const gestureLabels = {
 
 let cameraStream = null;
 let gameId = null;
+let playerName = "Anonymous";
 let totalRounds = 5;
 let currentRound = 0;
 let score = 0;
 let bestScore = 0;
+let allTimeHighScore = null;
+let previousHighScore = null;
+let roundScores = [];
+let gameRunning = false;
 
 playButton.addEventListener("click", startCamera);
+playAgainButton.addEventListener("click", startCamera);
+homeButton.addEventListener("click", showHome);
+
+window.addEventListener("pagehide", stopCamera);
+document.addEventListener("DOMContentLoaded", loadHighScore);
 
 async function apiRequest(url, options = {}) {
     const response = await fetch(url, options);
@@ -65,9 +87,37 @@ function postJSON(url, data) {
     });
 }
 
-// Request webcam permission
+async function loadHighScore() {
+    try {
+        const data = await apiRequest("/api/statistics");
+
+        allTimeHighScore = data.high_score;
+        welcomeHighScore.textContent = allTimeHighScore;
+
+    } catch (error) {
+        welcomeHighScore.textContent = "—";
+
+        console.error("Unable to load high score:", error);
+    }
+}
+
+function showScreen(screen) {
+    welcomeScreen.classList.add("hidden");
+    cameraScreen.classList.add("hidden");
+    resultsScreen.classList.add("hidden");
+
+    screen.classList.remove("hidden");
+}
+
 async function startCamera() {
+    if (gameRunning) {
+        return;
+    }
+
+    gameRunning = true;
+
     playButton.disabled = true;
+    playAgainButton.disabled = true;
     cameraError.textContent = "";
 
     try {
@@ -78,8 +128,7 @@ async function startCamera() {
 
         webcam.srcObject = cameraStream;
 
-        welcomeScreen.classList.add("hidden");
-        cameraScreen.classList.remove("hidden");
+        showScreen(cameraScreen);
 
         await webcam.play();
         await startCountdown();
@@ -88,27 +137,29 @@ async function startCamera() {
     } catch (error) {
         stopCamera();
 
-        cameraScreen.classList.add("hidden");
-        welcomeScreen.classList.remove("hidden");
+        showScreen(welcomeScreen);
 
         cameraError.textContent = error.message;
 
         console.error(error);
 
     } finally {
+        gameRunning = false;
+
         playButton.disabled = false;
+        playAgainButton.disabled = false;
     }
 }
 
 function stopCamera() {
     if (cameraStream) {
         cameraStream.getTracks().forEach(track => track.stop());
+
         cameraStream = null;
         webcam.srcObject = null;
     }
 }
 
-// Delay helper
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -120,7 +171,9 @@ async function startCountdown() {
     roundTimer.classList.add("hidden");
 
     gameFeedback.textContent = "";
+
     gameHeading.textContent = "Get Ready!";
+
     gameInstruction.textContent =
         "Make sure your hand is clearly visible.";
 
@@ -144,25 +197,36 @@ async function startCountdown() {
 }
 
 async function startGame() {
-    const data = await postJSON("/api/game/start", {});
+    const data = await postJSON("/api/game/start", {
+        player: playerNameInput.value.trim()
+    });
 
     gameId = data.game_id;
+    playerName = data.player || "Anonymous";
     totalRounds = data.max_rounds;
-    bestScore = data.best_score;
+
+    previousHighScore = data.high_score;
+    allTimeHighScore = data.high_score;
+
     score = 0;
+    bestScore = 0;
+    currentRound = 0;
+    roundScores = [];
 
     scoreDisplay.textContent = score;
+    bestScoreDisplay.textContent = bestScore;
 
     gameStats.classList.remove("hidden");
     roundProgress.classList.remove("hidden");
     gestureCommand.classList.remove("hidden");
     roundTimer.classList.remove("hidden");
 
+    // Play all rounds automatically
     for (let round = 0; round < totalRounds; round++) {
         await startRound();
     }
 
-    endGame();
+    await endGame();
 }
 
 async function startRound() {
@@ -179,6 +243,8 @@ async function startRound() {
     score = data.score;
 
     scoreDisplay.textContent = score;
+    bestScoreDisplay.textContent = bestScore;
+
     roundCounter.textContent =
         `${currentRound}/${totalRounds}`;
 
@@ -186,6 +252,7 @@ async function startRound() {
 
     gameFeedback.textContent = "";
     gestureCommand.textContent = "";
+
     gameHeading.textContent = `Round ${currentRound}`;
     gameInstruction.textContent = "Get ready!";
 
@@ -199,9 +266,16 @@ async function startRound() {
         roundOver = result.round_over;
     }
 
+    roundScores.push(score);
+
+    bestScore = Math.max(bestScore, score);
+
+    bestScoreDisplay.textContent = bestScore;
+
     await sleep(1500);
 }
 
+// Request an instruction from Python game logic
 async function playInstruction() {
     const instruction = await apiRequest(
         `/api/instruction?game_id=${encodeURIComponent(gameId)}`
@@ -233,23 +307,35 @@ async function playInstruction() {
         result = await recognizeGesture();
     }
 
+    // Handle inconclusive predictions
     if (result.inconclusive) {
         gameFeedback.textContent = "Instruction skipped.";
         gameFeedback.style.color = "#fde047";
+
+        gameInstruction.textContent =
+            "Gesture could not be recognized.";
 
         await sleep(1000);
 
         return result;
     }
 
+    // Update score using the backend response
     score = result.score;
-    bestScore = result.best_score;
+
+    bestScore = Math.max(
+        bestScore,
+        result.best_score,
+        score
+    );
 
     scoreDisplay.textContent = score;
+    bestScoreDisplay.textContent = bestScore;
 
     if (result.correct) {
         gameFeedback.textContent = "Correct! +1";
         gameFeedback.style.color = "#86efac";
+
     } else {
         gameFeedback.textContent = "Incorrect! Round over.";
         gameFeedback.style.color = "#fca5a5";
@@ -267,6 +353,7 @@ async function playInstruction() {
     return result;
 }
 
+// Three-second gesture timer
 async function runRoundTimer() {
     for (let time = ROUND_TIME; time > 0; time--) {
         gameInstruction.textContent =
@@ -282,12 +369,17 @@ async function runRoundTimer() {
     }
 
     updateTimerDots(0);
+
     webcam.classList.remove("border-pulse");
 
     gameInstruction.textContent = "Recognizing gesture...";
 }
 
 function captureImage() {
+    if (!webcam.videoWidth || !webcam.videoHeight) {
+        throw new Error("Camera is not ready.");
+    }
+
     captureCanvas.width = webcam.videoWidth;
     captureCanvas.height = webcam.videoHeight;
 
@@ -326,12 +418,14 @@ async function recognizeGesture() {
     });
 }
 
+
 function updateRoundProgress() {
     roundSegments.forEach((segment, index) => {
         segment.classList.remove("active", "completed");
 
         if (index < currentRound - 1) {
             segment.classList.add("completed");
+
         } else if (index === currentRound - 1) {
             segment.classList.add("active");
         }
@@ -347,22 +441,90 @@ function updateTimerDots(timeRemaining) {
     });
 }
 
-function endGame() {
-    gameHeading.textContent = "Game Complete!";
-    gameInstruction.textContent =
-        `Your best score was ${bestScore}!`;
+function displayRoundResults() {
+    roundResults.replaceChildren();
 
-    gameFeedback.textContent = "";
+    roundScores.forEach((roundScore, index) => {
+        const card = document.createElement("div");
+        const label = document.createElement("span");
+        const value = document.createElement("span");
 
-    gestureCommand.classList.add("hidden");
-    roundTimer.classList.add("hidden");
+        card.className = "round-result-card";
 
+        label.className = "round-result-label";
+        label.textContent = `ROUND ${index + 1}`;
+
+        value.className = "round-result-score";
+        value.textContent = roundScore;
+
+        if (roundScore === bestScore) {
+            card.classList.add("best-round");
+        }
+
+        card.appendChild(label);
+        card.appendChild(value);
+
+        roundResults.appendChild(card);
+    });
+}
+
+async function endGame() {
+    stopCamera();
+
+    // Mark every round as completed
     roundSegments.forEach(segment => {
         segment.classList.remove("active");
         segment.classList.add("completed");
     });
 
-    stopCamera();
+    gestureCommand.classList.add("hidden");
+    roundTimer.classList.add("hidden");
+
+    gameFeedback.textContent = "";
+
+    resultsPlayer.textContent = `Great job, ${playerName}!`;
+
+    finalBestScore.textContent = bestScore;
+
+    displayRoundResults();
+
+    newHighScore.classList.add("hidden");
+
+    resultsHighScore.textContent = "—";
+
+    showScreen(resultsScreen);
+
+    try {
+        const data = await apiRequest("/api/statistics");
+
+        allTimeHighScore = data.high_score;
+
+        resultsHighScore.textContent = allTimeHighScore;
+        welcomeHighScore.textContent = allTimeHighScore;
+
+        if (
+            previousHighScore !== null &&
+            bestScore > previousHighScore &&
+            bestScore === allTimeHighScore
+        ) {
+            newHighScore.classList.remove("hidden");
+        }
+
+    } catch (error) {
+        console.error("Unable to refresh high score:", error);
+    }
 }
 
-window.addEventListener("pagehide", stopCamera);
+function showHome() {
+    if (gameRunning) {
+        return;
+    }
+
+    stopCamera();
+
+    cameraError.textContent = "";
+
+    showScreen(welcomeScreen);
+
+    loadHighScore();
+}
