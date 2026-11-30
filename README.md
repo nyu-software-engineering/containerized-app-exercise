@@ -10,6 +10,10 @@ With `MOCK_OCR=1`, open **Scan a photo** and choose a JPEG or PNG. Check the
 preview and submit the photo. The confirmation page shows the example OCR
 result and fills in the date when there is one eligible candidate.
 
+On localhost or HTTPS, choose **Use camera** and allow camera access. Select
+**Take photo** to preview the image, or **Retake with camera** to try again.
+If camera access is unavailable, choose an existing JPEG or PNG instead.
+
 If several dates are recognized, use **Use date** next to an eligible date to
 fill the date and label immediately. The page keeps your unsaved details,
 focuses the date field, and waits for you to choose **Save food**.
