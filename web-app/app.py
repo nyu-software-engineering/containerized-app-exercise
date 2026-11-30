@@ -45,6 +45,7 @@ def start_game():
     games[game_id] = {
         "game": Game(max_rounds=MAX_ROUNDS),
         "retries": 0,
+        "player": player,
     }
 
     database.create_game(game_id, MAX_ROUNDS, player)
@@ -52,6 +53,44 @@ def start_game():
     return jsonify(
         {
             "game_id": game_id,
+            "max_rounds": MAX_ROUNDS,
+            "best_score": 0,
+            "high_score": database.get_high_score(),
+            "player": player,
+        }
+    )
+
+
+@app.route("/api/game/reset", methods=["POST"])
+def reset_game():
+    """Discard the current game and start a new one for the same player."""
+    data = request.get_json(silent=True) or {}
+    old_game_id = data.get("game_id")
+
+    # remove the old game from memory; 404 if it never existed
+    old_entry = games.pop(old_game_id, None)
+
+    if old_entry is None:
+        return jsonify({"error": "Game not found"}), 404
+
+    # keep the same player name for the new game
+    player = old_entry.get("player")
+
+    new_game_id = str(uuid.uuid4())
+
+    games[new_game_id] = {
+        "game": Game(max_rounds=MAX_ROUNDS),
+        "retries": 0,
+        "player": player,
+    }
+
+    database.create_game(new_game_id, MAX_ROUNDS, player)
+
+    return jsonify(
+        {
+            "reset": True,
+            "previous_game_id": old_game_id,
+            "game_id": new_game_id,
             "max_rounds": MAX_ROUNDS,
             "best_score": 0,
             "high_score": database.get_high_score(),
