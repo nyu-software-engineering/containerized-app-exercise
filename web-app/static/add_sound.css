@@ -1,0 +1,146 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background-color: #f4f1e8;
+    color: #191919;
+    font-family: Arial, sans-serif;
+}
+
+.capture-container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 6% 60px;
+}
+
+.capture-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #d6d3c8;
+}
+
+.capture-logo {
+    font-size: 24px;
+    font-weight: bold;
+    letter-spacing: -1px;
+    color: #191919;
+    text-decoration: none;
+}
+
+.capture-nav {
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #191919;
+    text-decoration: none;
+}
+
+.capture-container h1 {
+    font-size: clamp(48px, 6vw, 76px);
+    font-weight: 500;
+    letter-spacing: -3px;
+    line-height: 1;
+    margin: 16px 0;
+}
+
+.studio-label {
+    font-size: 11px;
+    font-weight: bold;
+    letter-spacing: 3px;
+}
+
+.studio-description {
+    color: #68685f;
+    line-height: 1.6;
+    margin-bottom: 28px;
+}
+
+.capture-layout {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 40px;
+}
+
+.capture-art {
+    background-image: url("paper.jpg");
+    background-size: cover;
+    background-position: center;
+    min-height: 500px;
+}
+
+.studio-panel {
+    background-color: #faf8f2;
+    border: 1px solid #d6d3c8;
+    border-radius: 20px;
+    padding: 28px;
+    margin-bottom: 24px;
+}
+
+.studio-panel h2 {
+    font-size: 22px;
+    font-weight: 500;
+}
+
+.studio-panel label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 8px;
+}
+
+.studio-panel input,
+.studio-panel select {
+    width: 100%;
+    padding: 13px 15px;
+    margin-bottom: 20px;
+    border: 1px solid #d6d3c8;
+    border-radius: 10px;
+    background-color: #f4f1e8;
+    font-size: 15px;
+}
+
+.studio-panel button {
+    background-color: #596442;
+    color: white;
+    border: none;
+    border-radius: 30px;
+    padding: 14px 26px;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+}
+
+.studio-panel button:hover {
+    background-color: #454f32;
+}
+
+.studio-panel button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.record-box {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+#record-stop {
+    background-color: #191919;
+}
+
+@media (max-width: 768px) {
+    .capture-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .capture-art {
+        min-height: 280px;
+    }
+}
