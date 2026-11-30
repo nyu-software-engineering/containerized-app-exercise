@@ -357,3 +357,50 @@ def test_game_completion(mock_post, client, game_id):
     )
 
     assert response.get_json()["game_over"] is True
+
+
+def test_start_game_is_stored(client, mongo):
+    """Store a new game with its player name."""
+    data = client.post("/api/game/start", json={"player": "Sam"}).get_json()
+
+    stored = mongo.games.find_one({"game_id": data["game_id"]})
+
+    assert data["player"] == "Sam"
+    assert data["high_score"] == 0
+    assert stored["player"] == "Sam"
+
+
+@patch("app.requests.post")
+def test_attempt_is_stored(mock_post, client, active_game, mongo):
+    """Store the detected gesture and result of an instruction."""
+    set_instruction(active_game, "fist")
+    mock_prediction(mock_post, "fist")
+
+    submit_image(client, active_game)
+
+    attempt = mongo.attempts.find_one({"game_id": active_game})
+
+    assert attempt["gesture"] == "fist"
+    assert attempt["detected_gesture"] == "fist"
+    assert attempt["correct"] is True
+    assert attempt["round"] == 1
+
+
+@patch("app.requests.post")
+def test_finished_round_is_stored(mock_post, client, active_game, mongo):
+    """Update the stored game when a round ends."""
+    set_instruction(active_game, "fist")
+    mock_prediction(mock_post, "fist")
+    submit_image(client, active_game)
+
+    client.get(f"/api/instruction?game_id={active_game}")
+    set_instruction(active_game, "fist")
+    mock_prediction(mock_post, "peace_sign")
+    submit_image(client, active_game)
+
+    game = mongo.games.find_one({"game_id": active_game})
+
+    assert game["rounds_played"] == 1
+    assert game["best_score"] == 1
+    assert game["finished"] is False
+    assert client.post("/api/game/start").get_json()["high_score"] == 1
