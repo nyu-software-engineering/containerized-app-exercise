@@ -36,7 +36,9 @@ jobs:
       - name: Run tests with coverage
         run: |
           pipenv run python -m pytest tests/ -v \
-            --cov=. \
+            --cov=app \ 
+            --cov=game_logic \
+            --cov=database \
             --cov-report=term-missing \
             --cov-fail-under=80
 
