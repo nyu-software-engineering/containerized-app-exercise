@@ -19,6 +19,7 @@ coverage = "*"
 black = "*"
 pylint = "*"
 pytest-cov = "*"
+mongomock = "*"
 
 [requires]
 python_version = "3.12"

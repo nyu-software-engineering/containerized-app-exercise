@@ -34,6 +34,7 @@ def test_frame_returns_blink_count(client, frame):
         "blink_count": 0,
         "face_found": True,
         "eyes_open": True,
+        "saved": False,
     }
 
 

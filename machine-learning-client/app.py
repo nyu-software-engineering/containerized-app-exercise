@@ -6,6 +6,7 @@ import detector
 from blinks import BlinkTracker
 from db import connect, is_connected
 from frames import FrameError, decode_frame
+from results import build_record, save_result
 
 MAX_GAME_ID_LENGTH = 100
 
@@ -78,11 +79,15 @@ def create_app(analyzer=None, tracker=None, database=None):
         else:
             blink_count = blinks.count(game_id)
 
+        record = build_record(game_id, result, blink_count)
+        saved = save_result(database, record)
+
         return jsonify(
             game_id=game_id,
             blink_count=blink_count,
             face_found=face_found,
             eyes_open=eyes_open,
+            saved=saved,
         )
 
     return app
