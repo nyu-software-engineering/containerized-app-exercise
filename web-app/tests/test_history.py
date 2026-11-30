@@ -6,7 +6,7 @@ import mongomock
 import pytest
 
 from app import create_app
-from history import user_scans
+from history import score_stats, user_scans
 
 
 @pytest.fixture(name="db")
@@ -80,3 +80,24 @@ def test_history_empty(db):
     """A user with no scans sees a message."""
     response = logged_in_client(db, "levi").get("/history")
     assert b"No scans yet." in response.data
+
+
+def test_score_stats():
+    """Stats give the rounded average, the lowest score and the count."""
+    scans = [{"score": 30}, {"score": 70}, {"score": 50}]
+    assert score_stats(scans) == {"average": 50, "best": 30, "total": 3}
+
+
+def test_score_stats_empty():
+    """There are no stats without scans."""
+    assert score_stats([]) is None
+
+
+def test_history_shows_stats_and_chart(db):
+    """The history page shows stats and charts scores oldest first."""
+    response = logged_in_client(db, "veer").get("/history")
+    assert b"Average score: 50" in response.data
+    assert b"Cleanest score: 30" in response.data
+    assert b"Total scans: 2" in response.data
+    assert b'["Nov 20", "Nov 24"]' in response.data
+    assert b"[70, 30]" in response.data
