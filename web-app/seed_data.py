@@ -13,12 +13,23 @@ TRANSCRIPTS = [
     "5",
 ]
 
+SOUNDS = [
+    "Speech",
+    "Music",
+    "Piano",
+    "Run",
+    "Cough",
+    "Creak",
+    "Cacophony",
+]
+
 
 def build_fake_recordings(count=20):
     """Build fake finished recordings spread over the last two weeks"""
     now = datetime.now(timezone.utc)
     docs = []
     for i in range(count):
+        avg = random.uniform(-45,40)
         docs.append(
             {
                 "seeded": True,  # Only seeded entries are overwritten when re-running this program
@@ -28,11 +39,18 @@ def build_fake_recordings(count=20):
                 "mode": "free",
                 "transcript": random.choice(TRANSCRIPTS),
                 "stats": {
-                    "duration_sec": random.randint(3, 45),
-                    "avg_loudness_db": random.randint(-20, 120),
-                    "max_loudness_db": random.randint(0, 200),
-                    "min_loudness_db": random.randint(-40, 40),
+                    "duration_sec": round(random.uniform(3, 300), 1),
+                    "avg_loudness_db": round(avg, 1),
+                    "max_loudness_db": round(avg + random.uniform(10, 25), 1),
+                    "min_loudness_db": round(avg - random.uniform(10, 25), 1),
                 },
+                "sounds": [
+                    {
+                        "name": name,
+                        "score": round(random.uniform(0, 1), 2),
+                    }
+                    for name in random.sample(SOUNDS, 3)
+                ],
             }
         )
     return docs
