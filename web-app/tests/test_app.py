@@ -56,7 +56,7 @@ def test_get_chart_data():
         {
             "created_at": datetime(2026, 11, 30),
             "stats": {"avg_loudness_db": 30, "max_loudness_db": 50},
-        }
+        },
     ]
     result = get_chart_data(recordings)
     assert result[0] == ["11/30", "11/30"]
