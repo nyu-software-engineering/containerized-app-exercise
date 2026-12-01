@@ -71,7 +71,7 @@ Never commit `.env`. It is already listed in `.gitignore`.
 docker compose up --build
 ```
 
-This builds and starts the database, the web app, and the ML client together. Once everything is running, open **http://localhost:5000** in your browser.
+This builds and starts the database, the web app, and the ML client together. Once everything is running, open **http://localhost:5001** in your browser.
 
 To stop everything, press `Ctrl+C`, then run:
 
