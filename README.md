@@ -1,10 +1,10 @@
 # TACTILE
 
-![Lint-free](https://github.com/nyu-software-engineering/containerized-app-exercise/actions/workflows/lint.yml/badge.svg)
-![Machine Learning Client CI](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/machine-learning-client.yml/badge.svg)
-![Web App CI](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/web-app.yml/badge.svg)
+[![Lint-free](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/lint.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/lint.yml)
+[![Machine Learning Client CI](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/machine-learning-client.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/machine-learning-client.yml)
+[![Web App CI](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/web-app.yml/badge.svg)](https://github.com/software-students-fall2026/containerized-app-exercise-team-thanks/actions/workflows/web-app.yml)
 
-TACTILE is an interactive music making platform where users can upload audio to generate instruments and layer them together to create music compositions
+TACTILE is an interactive music-making web app. Users record or upload everyday sounds, TACTILE analyzes each one and turns it into an instrument, and users layer those instruments together into their own compositions.
 
 ## Team
 
@@ -16,78 +16,91 @@ TACTILE is an interactive music making platform where users can upload audio to 
 
 ## Architecture
 
-The system runs with 3 docker containers:
+The system runs as three Docker containers:
 
-- MongoDB: The database
-- Web-App: The python flask web app application
-- Machine-Learning-Client: The machine learning client that processes and analyzes audio
+| Container | What it does |
+| :--- | :--- |
+| `mongodb` | MongoDB database that stores users, sounds, and audio files |
+| `web-app` | Flask web app where users sign up, upload sounds, and browse, search, edit, and delete them |
+| `machine-learning-client` | Python client that analyzes uploaded audio and turns it into instruments |
 
 ## Prerequisites
 
-- Git
-- Docker and Docker Compose
-- Python 3 with `pip` and `pipenv`
+- [Git](https://git-scm.com/)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (includes Docker Compose)
+- Python 3.10 and [pipenv](https://pipenv.pypa.io/) (only needed to run tests or run without Docker)
 
 ## Configuration
 
-Create a `.env` file based on the `.env.example` file in the repo root and provide actual values for the dummy values:
+1. Copy the example environment file in the repo root:
 
-```bash
-cp .env.example .env
-```
+    ```bash
+    cp .env.example .env
+    ```
+
+2. Open `.env` and replace `SECRET_KEY` with your own random string.
 
 | Variable | Description |
 | :--- | :--- |
-| `MONGO_URI` | MongoDB connection string |
-| `MONGO_DBNAME` | MongoDB database name |
-| `SECRET_KEY` | Secret key used by the Flask web application for sessions and authentication |
+| `SECRET_KEY` | Secret key Flask uses to sign login sessions |
+| `WEB_PORT` | Port the web app is served on (default `5001`) |
+| `MONGO_URI` | MongoDB connection string, only used when running without Docker |
+| `MONGO_DBNAME` | MongoDB database name, only used when running without Docker |
 
-No starter data is required
+When you use Docker Compose, `MONGO_URI` and `MONGO_DBNAME` are set for you in `docker-compose.yml`.
 
-## Dependencies
+## Running the app
 
-Each subsystem has dependencies in `Pipfile` and `Pipfile.lock` with `pipenv`
+1. Make sure Docker is running.
 
-1. Make sure Python 3 and pipenv are installed
+2. Build and start all three containers:
 
-`pip install pipenv`
+    ```bash
+    docker compose up --build
+    ```
 
-2. Navigate to the subsystem directory containing the `Pipfile`
+3. Open [http://localhost:5001](http://localhost:5001), sign up, and log in.
 
-```bash
-cd web-app
-```
+4. To stop everything:
 
-```bash
-cd machine-learning-client
-```
+    ```bash
+    docker compose down
+    ```
 
-3. Install dependencies from the `Pipfile`
+## Starter data (optional)
 
-```bash
-pipenv install
-```
-
-4. Run commands inside the environment using `pipenv run`
-
-- in web-app:
-```bash
-pipenv run python app.py
-```
-
-- in machine-learning-client:
-```bash
-pipenv run python main.py
-```
-
-## Running
-
-1. Make sure Docker is running
-
-2. Start all containers together with Docker Compose:
+No starter data is required. To fill your account with five sample sounds, sign up first and then run:
 
 ```bash
-docker compose up --build
+docker compose exec web-app python seed.py <your-username>
 ```
 
-3. Open the web app at `http://localhost:5001`
+## Running the tests
+
+Each subsystem has its own dependencies in its `Pipfile`. To run a subsystem's tests:
+
+1. Install pipenv:
+
+    ```bash
+    pip install pipenv
+    ```
+
+2. Go into the subsystem folder, either `web-app` or `machine-learning-client`:
+
+    ```bash
+    cd web-app
+    ```
+
+3. Install its dependencies, including the test tools:
+
+    ```bash
+    pipenv sync --dev
+    ```
+
+4. Run the tests with a coverage report:
+
+    ```bash
+    pipenv run pytest --cov=.
+    ```
+
+The tests use a fake in-memory database, so MongoDB does not need to be running.
