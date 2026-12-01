@@ -28,7 +28,7 @@ def test_process_pending_error():
     """Check that an analysis error is recorded"""
     recording = {
         "_id": "123",
-        "audio_path": "test.wav",
+        "audio_path": "/data/audio/test.wav",
     }
 
     with patch("main.get_pending", return_value=[recording]):
