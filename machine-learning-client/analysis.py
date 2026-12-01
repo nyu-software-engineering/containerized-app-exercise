@@ -45,7 +45,7 @@ def compute_stats(samples, sample_rate=SAMPLE_RATE):
     # This lets us measure loudness across the recording rather than per sample
     window = max(1, int(sample_rate * WINDOW_SEC))  # How many samples in a 0.1s window? Never 0
     frames = np.array_split(samples, max(1, len(samples) // window))
-    rms = np.array([np.sqrt(np.mean(frame**2)) for frame in frames])  
+    rms = np.array([np.sqrt(np.mean(frame**2)) for frame in frames])
     decibels = 20 * np.log10(np.maximum(rms, FLOOR))
     return {
         "duration_sec": round(len(samples) / sample_rate, 2),
@@ -60,9 +60,14 @@ def get_classifier():
     """Load the YAMNet classifier once, and prevent reloading"""
     # Configure MediaPipe's audio classifier to use the YAMNet model
     options = mp.tasks.audio.AudioClassifierOptions(
-        base_options=mp.tasks.BaseOptions(model_asset_path=MODEL_PATH),  # Tell MediaPipe where the YAMNet model file is stored
-        max_results=-1,  # Grab all classification results
-        running_mode=mp.tasks.audio.RunningMode.AUDIO_CLIPS,  # Specify the input as an audio clip, not a livestream
+        # Tell MediaPipe where the YAMNet model file is stored
+        base_options=mp.tasks.BaseOptions(model_asset_path=MODEL_PATH),
+
+        #  Grab all classification results
+        max_results=-1,
+
+        # Specify the input as an audio clip, not a livestream
+        running_mode=mp.tasks.audio.RunningMode.AUDIO_CLIPS,
     )
     return mp.tasks.audio.AudioClassifier.create_from_options(options)
 
@@ -80,7 +85,7 @@ def classify_sounds(samples, top_n=TOP_N):
 
     if not windows:
         return []  # Very short clips can produce no windows
-    
+
     totals = defaultdict(float)
 
     # Add each sound category's scores across all results

@@ -14,7 +14,7 @@ def process_pending():
     for doc in get_pending(limit=10):
         try:
             stats, sounds = analyze(doc["audio_path"])
-        except Exception as error:
+        except (ValueError, OSError) as error:
             mark_error(doc["_id"], str(error))
         else:
             save_result(doc["_id"], None, stats, sounds=sounds)
