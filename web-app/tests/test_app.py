@@ -1,7 +1,7 @@
 """Placeholder tests for the web app"""
 
-from app import app, get_done_recordings, get_summary_stats, get_chart_data
 from datetime import datetime
+from app import app, get_done_recordings, get_summary_stats, get_chart_data
 
 
 def test_index():
@@ -21,7 +21,9 @@ def test_record_page():
     assert response.status_code == 200
     assert b"Microphone recorder" in response.data
 
+
 def test_get_done_recordings():
+    """Test filtering completed recordings."""
     recordings = [
         {"status": "done", "stats": {"duration_sec": 10}},
         {"status": "pending", "stats": None},
@@ -31,7 +33,9 @@ def test_get_done_recordings():
     assert len(result) == 1
     assert result[0]["status"] == "done"
 
+
 def test_get_summary_stats():
+    """Test summary statistic calculations."""
     recordings = [
         {"stats": {"duration_sec": 10, "avg_loudness_db": 20, "max_loudness_db": 30}},
         {"stats": {"duration_sec": 20, "avg_loudness_db": 40, "max_loudness_db": 50}},
@@ -41,12 +45,14 @@ def test_get_summary_stats():
     assert avg_loudness == 30
     assert maximum_loudness == 50
 
+
 def test_get_chart_data():
+    """Test chart data preparation."""
     recordings = [
         {
             "created_at": datetime(2026, 11, 30),
             "stats": {"avg_loudness_db": 20, "max_loudness_db": 40},
-        }, 
+        },
         {
             "created_at": datetime(2026, 11, 30),
             "stats": {"avg_loudness_db": 30, "max_loudness_db": 50},
