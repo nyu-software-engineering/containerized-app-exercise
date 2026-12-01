@@ -3,7 +3,9 @@
 # pylint: disable=no-member
 import os
 import subprocess
-from collections import defaultdict  # Regular Python dict raises an error for nonexistent keys
+from collections import (
+    defaultdict,
+)  # Regular Python dict raises an error for nonexistent keys
 from functools import lru_cache
 
 import mediapipe as mp
@@ -22,8 +24,18 @@ def load_audio(path):
     # Run FFmpeg, display error-level messages, use supplied audio file, output 32-bit audio,
     # convert to mono, set output rate to 16kHz, send to standard output
     command = [
-        "ffmpeg", "-v", "error", "-i", path,
-        "-f", "f32le", "-ac", "1", "-ar", str(SAMPLE_RATE), "pipe:1",
+        "ffmpeg",
+        "-v",
+        "error",
+        "-i",
+        path,
+        "-f",
+        "f32le",
+        "-ac",
+        "1",
+        "-ar",
+        str(SAMPLE_RATE),
+        "pipe:1",
     ]
 
     # Run the command outside of Python, grab FFmpeg's output, and deal with errors directly
@@ -43,7 +55,9 @@ def compute_stats(samples, sample_rate=SAMPLE_RATE):
 
     # Divide audio into short windows and calculate each window's RMS amplitude
     # This lets us measure loudness across the recording rather than per sample
-    window = max(1, int(sample_rate * WINDOW_SEC))  # How many samples in a 0.1s window? Never 0
+    window = max(
+        1, int(sample_rate * WINDOW_SEC)
+    )  # How many samples in a 0.1s window? Never 0
     frames = np.array_split(samples, max(1, len(samples) // window))
     rms = np.array([np.sqrt(np.mean(frame**2)) for frame in frames])
     decibels = 20 * np.log10(np.maximum(rms, FLOOR))
@@ -62,10 +76,8 @@ def get_classifier():
     options = mp.tasks.audio.AudioClassifierOptions(
         # Tell MediaPipe where the YAMNet model file is stored
         base_options=mp.tasks.BaseOptions(model_asset_path=MODEL_PATH),
-
         #  Grab all classification results
         max_results=-1,
-
         # Specify the input as an audio clip, not a livestream
         running_mode=mp.tasks.audio.RunningMode.AUDIO_CLIPS,
     )

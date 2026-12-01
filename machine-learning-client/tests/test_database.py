@@ -91,11 +91,14 @@ def test_save_result_with_sounds(test_db):
         {"label": "Music", "score": 0.37},
     ]
 
-    assert database.save_result(
-        recording_id,
-        stats={"duration_sec": 3.2},
-        sounds=sounds,
-    ) is True
+    assert (
+        database.save_result(
+            recording_id,
+            stats={"duration_sec": 3.2},
+            sounds=sounds,
+        )
+        is True
+    )
 
     doc = test_db[database.COLLECTION].find_one({"_id": recording_id})
 
