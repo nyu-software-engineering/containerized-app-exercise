@@ -4,7 +4,11 @@
 
 # Cozy Crabs Sound Classifier
 
-Record a clip from your microphone in the browser, and our app tells you what it hears. A machine learning client uses Google's [YAMNet](https://www.tensorflow.org/hub/tutorials/yamnet) model to recognize sounds in each recording (speech, music, a dog barking, typing, and hundreds of other categories) and measures things like duration and loudness. The results are saved to a database, and a web dashboard shows your recording history, the sounds detected in each clip, and stats across all your recordings.
+Record a clip from your microphone in the browser, and our app tells you what it hears. A machine learning client uses Google's [YAMNet](https://www.tensorflow.org/hub/tutorials/yamnet) model to recognize sounds in each recording (speech, music, clapping, finger snapping, typing, and hundreds of other categories) and measures things like duration and loudness. The results are saved to a database and shown in the web app:
+
+- **Record:** capture a clip in your browser and send it off for analysis
+- **History:** browse every past recording, and open any one to play it back and see its detected sounds and stats
+- **Stats:** charts and totals across all your recordings
 
 The system runs as three Docker containers:
 
@@ -65,59 +69,8 @@ Never commit `.env`. It is already listed in `.gitignore`.
 docker compose up --build
 ```
 
-This builds and starts the database, the web app, and the ML client together. Once everything is running, open **http://localhost:5001** in your browser.
+This builds and starts the database, the web app, and the ML client together. Once everything is running, open **http://localhost:5000** in your browser.
+
+> **Mac users:** macOS uses port 5000 for AirPlay. If the page won't load or you get "address already in use", turn off AirPlay Receiver in System Settings → General → AirDrop & Handoff, then run `docker compose up` again.
 
 To stop everything, press `Ctrl+C`, then run:
-
-```bash
-docker compose down
-```
-
-### 4. (Optional) Load starter data
-
-To fill the dashboard with 20 fake recordings for testing, run this while the containers are up:
-
-```bash
-docker compose exec web-app python seed_data.py
-```
-
-You can run it again at any time. It only replaces previously seeded entries and leaves real recordings alone.
-
-## Development
-
-Each subsystem has its own dependencies managed with [pipenv](https://pipenv.pypa.io/) and needs Python 3.12.
-
-```bash
-pip install pipenv
-
-cd web-app            # or machine-learning-client
-pipenv install --dev
-```
-
-### Running tests
-
-```bash
-pipenv run pytest --cov=. --cov-report=term-missing
-```
-
-Each subsystem must keep at least 80% test coverage. CI fails below that.
-
-### Formatting and linting
-
-```bash
-pipenv run black .
-pipenv run pylint .
-```
-
-Both run automatically on every pull request.
-
-## Continuous integration
-
-GitHub Actions runs three workflows:
-
-- **lint-free** – runs `black` and `pylint` on both subsystems for every push and pull request
-- **ML Client CI** and **Web App CI** – install dependencies, run tests with coverage, and build each Docker image on every pull request to `main` and every merge to `main`
-
-## Task board
-
-See our [project board](https://github.com/orgs/software-students-fall2026/projects/102) for tasks and progress.
