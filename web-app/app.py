@@ -1,7 +1,10 @@
 """Stub Flask app for the subsystem"""
 
-from flask import Flask, render_template
-from database import list_recordings
+import os
+import uuid
+
+from flask import Flask, render_template, jsonify, request
+from database import list_recordings, get_recording, insert_recording
 
 app = Flask(__name__)
 
@@ -125,6 +128,34 @@ def history():
         "history.html",
         recordings=recordings,
     )
+
+
+@app.route("/api/recordings", methods=["POST"])
+def upload_recording():
+    """Save an uploaded clip and queue it for analysis"""
+    # Grab the file if it exists, if not return an error with correct format
+    clip = request.files.get("audio")
+    if clip is None or clip.filename == "":
+        return jsonify(error="No audio file uploaded"), 400
+
+    # Create a directory for audio files if it doesn't exist or if .env isn't present
+    audio_dir = os.environ.get("AUDIO_DIR", "audio")
+    os.makedirs(audio_dir, exist_ok=True)
+
+    # uuid ensures two file names will not be the same, and will not be named externally
+    path = os.path.join(audio_dir, f"{uuid.uuid4().hex}.webm")
+    clip.save(path)
+
+    return jsonify(id=insert_recording(path)), 201
+
+
+@app.route("/api/recordings/<recording_id>")
+def recording_status(recording_id):
+    """Return one recording so the page can poll for its result"""
+    doc = get_recording(recording_id)
+    if doc is None:
+        return jsonify(error="Not found"), 404
+    return jsonify(doc)
 
 
 if __name__ == "__main__":  # pragma: no cover

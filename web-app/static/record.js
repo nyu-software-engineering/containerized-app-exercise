@@ -6,14 +6,12 @@ const playback = document.querySelector("#playback");
 const analysis = document.querySelector("#analysis");
 const analysisStatus = document.querySelector("#analysis-status");
 const soundBars = document.querySelector("#sound-bars");
-const workerUrl = new URL("yamnet-worker.js", document.currentScript.src);
 
 let recorder;
 let stream;
 let playbackUrl;
 let pageActive = true;
 let pageVersion = 0;
-let analysisWorker;
 let analysisVersion = 0;
 
 function showAnalysisError(error) {
@@ -35,44 +33,38 @@ function renderSoundBars(results) {
 }
 
 async function analyzeRecording(blob) {
-  const version = ++analysisVersion;
-  analysis.hidden = false;
-  soundBars.replaceChildren();
-  analysisStatus.textContent = "Analyzing recording…";
+    const version = ++analysisVersion;
+    analysis.hidden = false;
+    soundBars.replaceChildren();
+    analysisStatus.textContent = "Uploading…";
+    const form = new FormData();
+    form.append("audio", blob, "clip.webm");
+    try {
+        const response = await fetch("/api/recordings", { method: "POST", body: form });
+        if (!response.ok) throw new Error("Upload failed");
+        const { id } = await response.json();
+        pollResult(id, version);
+    } catch (error) {
+        if (pageActive && version === analysisVersion) showAnalysisError(error);
+    }
+}
 
-  try {
-    const decoder = new OfflineAudioContext(1, 1, 16000);
-    const audio = await decoder.decodeAudioData(await blob.arrayBuffer());
+async function pollResult(id, version) {
     if (!pageActive || version !== analysisVersion) return;
-
-    const samples = audio.getChannelData(0);
-    for (let channel = 1; channel < audio.numberOfChannels; channel += 1) {
-      const input = audio.getChannelData(channel);
-      for (let i = 0; i < samples.length; i += 1) samples[i] += input[i];
+    try {
+        const doc = await (await fetch(`/api/recordings/${id}`)).json();
+        if (doc.status === "done") {
+        if (doc.sounds?.length) renderSoundBars(doc.sounds);
+        else analysisStatus.textContent = "No sounds detected.";
+        } else if (doc.status === "error") {
+        showAnalysisError();
+        } else {
+        analysisStatus.textContent = "Analyzing recording…";
+        setTimeout(() => pollResult(id, version), 2000);
+        }
+    } catch (error) {
+        if (pageActive && version === analysisVersion) showAnalysisError(error);
     }
-    if (audio.numberOfChannels > 1) {
-      for (let i = 0; i < samples.length; i += 1) samples[i] /= audio.numberOfChannels;
-    }
-
-    if (!analysisWorker) {
-      const worker = new Worker(workerUrl);
-      worker.onmessage = ({ data }) => {
-        if (worker !== analysisWorker || data.version !== analysisVersion) return;
-        if (data.results?.length) renderSoundBars(data.results);
-        else showAnalysisError(data.error);
-      };
-      worker.onerror = (event) => {
-        if (worker !== analysisWorker) return;
-        worker.terminate();
-        analysisWorker = undefined;
-        showAnalysisError(event.message);
-      };
-      analysisWorker = worker;
-    }
-    analysisWorker.postMessage({ version, samples, sampleRate: audio.sampleRate }, [samples.buffer]);
-  } catch (error) {
-    if (pageActive && version === analysisVersion) showAnalysisError(error);
-  }
 }
 
 function releaseMicrophone() {
@@ -166,8 +158,6 @@ button.addEventListener("click", async () => {
 window.addEventListener("pagehide", () => {
   pageActive = false;
   pageVersion += 1;
-  analysisWorker?.terminate();
-  analysisWorker = undefined;
   analysisVersion += 1;
   analysis.hidden = true;
   soundBars.replaceChildren();

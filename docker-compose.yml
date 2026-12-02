@@ -6,24 +6,28 @@ services:
       dockerfile: Dockerfile
     container_name: cozy-crabs-webp
     ports:
-      - "5001:5000"
-    environment:
-      MONGO_URI: mongodb://mongodb:27017/cozy_crabs
+      - "5000:5001"
+    env_file: .env
+    volumes:
+      - audio_data:/data/audio
     depends_on:
       mongodb:
         condition: service_healthy
     restart: unless-stopped
+
   machine-learning-client:
     build: 
       context: ./machine-learning-client
       dockerfile: Dockerfile
     container_name: cozy-crabs-ml
-    environment:
-      MONGO_URI: mongodb://mongodb:27017/cozy_crabs
+    env_file: .env
+    volumes:
+      - audio_data:/data/audio
     depends_on:
       mongodb:
         condition: service_healthy
     restart: unless-stopped
+
   mongodb: 
     image: mongo:7
     container_name: cozy-crabs-db
@@ -37,5 +41,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+
 volumes:
   mongodb_data: 
+  audio_data: 
