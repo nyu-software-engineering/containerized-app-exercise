@@ -1,10 +1,12 @@
 """Placeholder tests for the web app"""
 
+import io
 import os
-import database
 
 from datetime import datetime
 from app import app, get_done_recordings, get_summary_stats, get_chart_data
+
+import database
 
 
 def test_index():
