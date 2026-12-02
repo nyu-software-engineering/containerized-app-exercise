@@ -115,5 +115,15 @@ def stats():
     )
 
 
+@app.route("/history")
+def history():
+    """Show previous recordings."""
+    recordings = list_recordings()
+    return render_template(
+        "history.html",
+        recordings=recordings,
+    )
+
+
 if __name__ == "__main__":  # pragma: no cover
     app.run(host="0.0.0.0", port=5000)

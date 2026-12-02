@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recording history</title>
+  <style>
+    body { margin: 0; background: #f2f5f9; color: #17223a; font: 1rem system-ui, sans-serif; }
+    main { max-width: 60rem; margin: 10vh auto; padding: 2rem; }
+    section { background: white; border: 1px solid #dce3ed; border-radius: 1rem; padding: 1.5rem; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #dce3ed; }
+  </style>
+</head>
+<body>
+  <main>
+    <a href="{{ url_for('index') }}">Home</a>
+    <h1>Recording history</h1>
+    <section>
+      {% if recordings %}
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Transcript</th>
+              <th>Duration</th>
+              <th>Average loudness</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {% for recording in recordings %}
+              <tr>
+                <td>{{ recording.created_at.strftime("%m/%d/%Y %I:%M %p") }}</td>
+
+                <td>
+                  {% if recording.get("transcript") %}
+                    {{ recording["transcript"][:50] }}
+                    {% if recording["transcript"]|length > 50 %}...{% endif %}
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>
+                  {% if recording.get("stats") %}
+                    {{ recording["stats"]["duration_sec"] }} seconds
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>
+                  {% if recording.get("stats") %}
+                    {{ recording["stats"]["avg_loudness_db"] }} dB
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+
+                <td>{{ recording.status }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>No recordings yet.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

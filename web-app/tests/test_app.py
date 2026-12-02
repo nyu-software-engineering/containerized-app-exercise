@@ -64,3 +64,11 @@ def test_get_chart_data():
     assert result[2] == [40, 50]
     assert result[3] == ["11/30"]
     assert result[4] == [2]
+
+
+def test_history():
+    """Test recording history page."""
+    client = app.test_client()
+    response = client.get("/history")
+    assert response.status_code == 200
+    assert b"Recording history" in response.data
