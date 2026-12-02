@@ -1,10 +1,3 @@
-![Lint-free](https://github.com/nyu-software-engineering/containerized-app-exercise/actions/workflows/lint.yml/badge.svg)
-
-# Containerized App Exercise
-
-Build a containerized app that uses machine learning. See [instructions](./instructions.md) for details.
-
-
 ![Lint](https://github.com/software-students-fall2026/containerized-app-exercise-cozy-crabs/actions/workflows/lint.yml/badge.svg)
 ![ML Client CI](https://github.com/software-students-fall2026/containerized-app-exercise-cozy-crabs/actions/workflows/ml-client.yml/badge.svg)
 ![Web App CI](https://github.com/software-students-fall2026/containerized-app-exercise-cozy-crabs/actions/workflows/web-app.yml/badge.svg)
@@ -62,6 +55,7 @@ Then open `.env` and fill in real values:
 | `MONGO_URI` | Connection string for MongoDB. Inside Docker the host is the compose service name `mongodb`; running locally without Docker, use `localhost`. | `mongodb://mongodb:27017/voiceproject` |
 | `FLASK_DEBUG` | `1` to turn on Flask debug mode during development, `0` otherwise | `1` |
 | `SECRET_KEY` | Secret used by Flask to sign sessions. Set it to any long random string. | `change-me` |
+| `AUDIO_DIR` | Folder where the web app saves recordings. Leave this as is when using Docker, or set it to any local folder if not using Docker. | `/data/audio` |
 
 Never commit `.env`. It is already listed in `.gitignore`.
 

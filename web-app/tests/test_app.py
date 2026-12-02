@@ -79,6 +79,39 @@ def test_history():
     assert b"Recording history" in response.data
 
 
+def test_stats_page(test_db):
+    """The stats page renders with finished recordings"""
+    test_db[database.COLLECTION].insert_one(
+        {
+            "created_at": datetime(2026, 11, 30, 12, 0),
+            "status": "done",
+            "stats": {
+                "duration_sec": 3.0,
+                "avg_loudness_db": -30.0,
+                "max_loudness_db": -10.0,
+                "min_loudness_db": -50.0,
+            },
+        }
+    )
+    response = app.test_client().get("/stats")
+    assert response.status_code == 200
+    assert b"Recording statistics" in response.data
+
+
+def test_history_shows_top_sounds(test_db):
+    """History lists the top detected sounds"""
+    test_db[database.COLLECTION].insert_one(
+        {
+            "created_at": datetime(2026, 11, 30, 12, 0),
+            "status": "done",
+            "stats": {"duration_sec": 3.0, "avg_loudness_db": -30.0},
+            "sounds": [{"name": "Speech", "score": 0.9}],
+        }
+    )
+    response = app.test_client().get("/history")
+    assert b"Speech (90%)" in response.data
+
+
 def test_upload_saves_file_and_pending_doc(tmp_path, monkeypatch, test_db):
     """Uploading a clip stores the file and queues a pending recording"""
     # Temporarily send test audio files to a test directory, then change back
