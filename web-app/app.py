@@ -90,9 +90,11 @@ def get_chart_data(done_recordings):
 @app.route("/stats")
 def stats():
     """Show statistics across past recordings."""
-    recordings = list_recordings()
+    recordings = list_recordings(limit=1000)
     num_recordings = len(recordings)
-    done_recordings = get_done_recordings(recordings)
+    done_recordings = get_done_recordings(
+        list(reversed(recordings))
+    )  # Oldest first for chart
     avg_duration, avg_loudness, maximum_loudness = get_summary_stats(done_recordings)
     (
         rec_dates,
