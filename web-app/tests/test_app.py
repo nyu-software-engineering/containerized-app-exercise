@@ -110,6 +110,8 @@ def test_history_shows_top_sounds(test_db):
     )
     response = app.test_client().get("/history")
     assert b"Speech (90%)" in response.data
+
+
 def test_upload_saves_file_and_pending_doc(tmp_path, monkeypatch, test_db):
     """Uploading a clip stores the file and queues a pending recording"""
     # Temporarily send test audio files to a test directory, then change back
