@@ -2,7 +2,9 @@
 FROM python:3.12
 
 # Install FFmpeg for audio decoding
-RUN apt-get update && apt-get install -y ffmpeg
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ffmpeg libgl1 libegl1 libgles2 \
+    && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 

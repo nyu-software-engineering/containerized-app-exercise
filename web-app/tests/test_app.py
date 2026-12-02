@@ -1,5 +1,8 @@
 """Placeholder tests for the web app"""
 
+import os
+import database
+
 from datetime import datetime
 from app import app, get_done_recordings, get_summary_stats, get_chart_data
 
@@ -72,3 +75,33 @@ def test_history():
     response = client.get("/history")
     assert response.status_code == 200
     assert b"Recording history" in response.data
+
+
+def test_upload_saves_file_and_pending_doc(tmp_path, monkeypatch, test_db):
+    """Uploading a clip stores the file and queues a pending recording"""
+    # Temporarily send test audio files to a test directory, then change back
+    monkeypatch.setenv("AUDIO_DIR", str(tmp_path))
+    response = app.test_client().post(
+        "/api/recordings",
+        data={"audio": (io.BytesIO(b"fake audio"), "clip.webm")},
+        content_type="multipart/form-data",
+    )
+    assert response.status_code == 201
+    doc = test_db[database.COLLECTION].find_one()
+    assert doc["status"] == "pending"
+    assert os.path.exists(doc["audio_path"])
+
+
+def test_upload_without_file_is_rejected():
+    """A request with no audio gets a 400"""
+    assert app.test_client().post("/api/recordings").status_code == 400
+
+
+def test_status_found_and_missing():
+    """Known ids return the recording; bad ids return 404"""
+    recording_id = database.insert_recording("/data/audio/a.webm")
+    client = app.test_client()
+    response = client.get(f"/api/recordings/{recording_id}")
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "pending"
+    assert client.get("/api/recordings/not-an-id").status_code == 404
